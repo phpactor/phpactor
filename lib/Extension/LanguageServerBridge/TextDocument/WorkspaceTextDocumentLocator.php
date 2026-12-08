@@ -25,4 +25,9 @@ class WorkspaceTextDocumentLocator implements TextDocumentLocator
 
         throw TextDocumentNotFound::fromUri($uri);
     }
+
+    public function has(TextDocumentUri $uri): bool
+    {
+        return $this->workspace->has($uri->__toString());
+    }
 }

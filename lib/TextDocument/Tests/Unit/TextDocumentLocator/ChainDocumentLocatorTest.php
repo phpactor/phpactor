@@ -50,6 +50,25 @@ class ChainDocumentLocatorTest extends TestCase
         );
     }
 
+    public function testHas(): void
+    {
+        $document = TextDocumentBuilder::create('foobar')->uri('/path/to/foo')->build();
+        $locator = $this->createWorkspace([
+            InMemoryDocumentLocator::new(),
+            InMemoryDocumentLocator::fromTextDocuments([
+                $document
+            ]),
+        ]);
+
+        self::assertTrue($locator->has(TextDocumentUri::fromString('file:///path/to/foo')));
+        self::assertFalse($locator->has(TextDocumentUri::fromString('file:///path/to/bar')));
+    }
+
+    public function testHasWithNoLocators(): void
+    {
+        self::assertFalse($this->createWorkspace()->has(TextDocumentUri::fromString('file:///foobar')));
+    }
+
     /**
      * @param TextDocumentLocator[] $workspaces
      */
