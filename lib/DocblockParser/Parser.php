@@ -18,6 +18,7 @@ use Phpactor\DocblockParser\Ast\Tag\PropertyTag;
 use Phpactor\DocblockParser\Ast\Tag\ReturnTag;
 use Phpactor\DocblockParser\Ast\Tag\TemplateTag;
 use Phpactor\DocblockParser\Ast\Tag\TypeAliasTag;
+use Phpactor\DocblockParser\Ast\Tag\UseTag;
 use Phpactor\DocblockParser\Ast\TextNode;
 use Phpactor\DocblockParser\Ast\TypeList;
 use Phpactor\DocblockParser\Ast\Type\ArrayNode;
@@ -108,6 +109,7 @@ final class Parser
             '@template-covariant' => $this->parseTemplate(),
             '@extends', '@template-extends' => $this->parseExtends(),
             '@implements', '@template-implements' => $this->parseImplements(),
+            '@use', '@template-use' => $this->parseUse(),
             default => new UnknownTag($this->tokens->mustChomp()),
         };
     }
@@ -639,6 +641,18 @@ final class Parser
         }
 
         return new ExtendsTag($tag, $type);
+    }
+
+    private function parseUse(): UseTag
+    {
+        $tag = $this->tokens->mustChomp(Token::T_TAG);
+        $type = null;
+
+        if ($this->tokens->if(Token::T_LABEL)) {
+            $type = $this->parseTypes();
+        }
+
+        return new UseTag($tag, $type);
     }
 
     private function parseImplements(): ImplementsTag
