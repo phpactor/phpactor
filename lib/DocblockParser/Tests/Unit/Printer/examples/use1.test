@@ -1,0 +1,13 @@
+/**
+ * @use Foobar<Barfoo>
+ */
+---
+Docblock: = 
+ ElementList: = /**
+ * 
+  UseTag: = @use
+   GenericNode: = 
+    ClassNode: = Foobar<
+    TypeList: = 
+     ClassNode: = Barfoo>
+ */

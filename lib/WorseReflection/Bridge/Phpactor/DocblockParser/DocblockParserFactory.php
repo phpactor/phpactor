@@ -23,6 +23,7 @@ class DocblockParserFactory implements DocBlockFactory
         'deprecated',
         'extends',
         'implements',
+        'use',
         'template',
         'template-covariant',
         'template-extends',
