@@ -49,26 +49,78 @@ class TolerantHereDoc implements ByteOffsetRefactor
 
     private function convertFromStringToHereDoc(StringLiteral $node): TextEdits
     {
-        // Trimming the quotes
-        $content = $node->getStringContentsText();
+        $text = $node->getText();
+        $quote = substr($text, 0, 1);
+        $content = substr($text, 1, -1);
+
+        if ($quote === '\'') {
+            // variables and escape sequences have no meaning in a nowdoc either
+            $content = strtr($content, ['\\\\' => '\\', '\\\'' => '\'']);
+        } elseif ($quote === '"') {
+            // an escaped quote would keep its backslash in a heredoc
+            $content = (string)preg_replace_callback('{\\\\(.)}s', fn (array $m) => $m[1] === '"' ? '"' : $m[0], $content);
+        } else {
+            return TextEdits::none();
+        }
+
+        // the content is closed by the first line that begins with the delimiter
+        $delimiter = 'EOF';
+        while (preg_match('{^\h*' . $delimiter . '\b}m', $content)) {
+            $delimiter .= '_';
+        }
 
         return TextEdits::fromTextEdits([TextEdit::create(
             $node->getStartPosition(),
             $node->getEndPosition() - $node->getStartPosition(),
-            '<<<EOF'.PHP_EOL.$content.PHP_EOL.'EOF'
+            '<<<' . ($quote === '\'' ? '\'' . $delimiter . '\'' : $delimiter) . PHP_EOL . $content . PHP_EOL . $delimiter
         )]);
-
     }
 
     private function convertFromHereDocToString(StringLiteral $node): TextEdits
     {
-        $hereDocContent = trim($node->getStringContentsText());
-        $hereDocContent = str_replace('"', '\\"', $hereDocContent);
+        $source = $node->getFileContents();
+        $isNowdoc = str_contains((string)$node->startQuote?->getText($source), '\'');
+        $delimiter = (string)$node->endQuote->getText($source);
+        $indentation = substr($delimiter, 0, strspn($delimiter, " \t"));
+
+        $children = is_array($node->children) ? $node->children : [];
+        $content = '';
+        foreach ($children as $index => $child) {
+            $text = (string)$child->getFullText($source);
+
+            if (!$child instanceof Token || $child->kind !== TokenKind::EncapsedAndWhitespace) {
+                $content .= $text;
+                continue;
+            }
+
+            $text = (string)preg_replace(($index === 0 ? '{(^|\R)' : '{(\R)') . $indentation . '}', '$1', $text);
+            if ($index === array_key_last($children)) {
+                // the last new line belongs to the delimiter
+                $text = (string)preg_replace('{\R$}D', '', $text);
+            }
+
+            $content .= $isNowdoc ? addcslashes($text, '\\\'') : $this->escapeQuotes($text, $index === array_key_last($children));
+        }
+
+        $quote = $isNowdoc ? '\'' : '"';
 
         return TextEdits::fromTextEdits([TextEdit::create(
             $node->getStartPosition(),
             $node->getEndPosition() - $node->getStartPosition(),
-            '"'.$hereDocContent.'"',
+            $quote . $content . $quote,
         )]);
+    }
+
+    /**
+     * Escape the quotes, and a backslash in front of a quote or of the end of
+     * the string if it is not escaped already.
+     */
+    private function escapeQuotes(string $text, bool $isEnd): string
+    {
+        return (string)preg_replace_callback(
+            $isEnd ? '{(\\\\*)("|$)}D' : '{(\\\\*)(")}',
+            fn (array $m) => $m[1] . (strlen($m[1]) % 2 ? '\\' : '') . ($m[2] ? '\\"' : ''),
+            $text
+        );
     }
 }
