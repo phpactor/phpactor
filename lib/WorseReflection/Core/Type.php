@@ -14,6 +14,7 @@ use Phpactor\WorseReflection\Core\Type\IntersectionType;
 use Phpactor\WorseReflection\Core\Type\Literal;
 use Phpactor\WorseReflection\Core\Type\MissingType;
 use Phpactor\WorseReflection\Core\Type\MixedType;
+use Phpactor\WorseReflection\Core\Type\NullType;
 use Phpactor\WorseReflection\Core\Type\NullableType;
 use Phpactor\WorseReflection\Core\Type\PrimitiveType;
 use Phpactor\WorseReflection\Core\Type\PseudoIterableType;
@@ -143,6 +144,43 @@ abstract class Type
         }
 
         return $type->toPhpString();
+    }
+
+    /**
+     * Return the type with short names as it can be declared in PHP code, or
+     * NULL if it cannot be declared (e.g. if a part of it is not known).
+     */
+    public function toDeclaration(): ?string
+    {
+        $type = $this->generalize()->reduce();
+
+        if (!$type->isDefined() || $type instanceof NullType) {
+            return null;
+        }
+
+        if ($type instanceof NullableType) {
+            $declaration = $type->type->toDeclaration();
+            return $declaration && $declaration !== 'mixed' ? '?' . $declaration : $declaration;
+        }
+
+        if ($type instanceof UnionType) {
+            $declarations = [];
+            foreach ($type->types as $member) {
+                $declaration = $member instanceof NullType ? 'null' : $member->toDeclaration();
+                if ($declaration === null || $declaration === 'mixed') {
+                    return $declaration;
+                }
+                $declarations[$declaration] = $declaration;
+            }
+
+            return implode('|', $declarations);
+        }
+
+        if ($type instanceof GenericClassType) {
+            return $type->name()->short();
+        }
+
+        return $type->short();
     }
 
     public function toLocalType(ReflectionScope $scope): self
