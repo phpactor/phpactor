@@ -9,9 +9,9 @@ use Microsoft\PhpParser\MissingToken;
 use Microsoft\PhpParser\Node;
 use Microsoft\PhpParser\Node\CatchClause;
 use Microsoft\PhpParser\Node\Expression\AnonymousFunctionCreationExpression;
+use Microsoft\PhpParser\Node\Expression\ArrowFunctionCreationExpression;
 use Microsoft\PhpParser\Node\Expression\ScopedPropertyAccessExpression;
 use Microsoft\PhpParser\Node\Expression\Variable;
-use Microsoft\PhpParser\Node\MethodDeclaration;
 use Microsoft\PhpParser\Node\Parameter;
 use Microsoft\PhpParser\Node\PropertyDeclaration;
 use Microsoft\PhpParser\Node\SourceFileNode;
@@ -78,10 +78,7 @@ class TolerantVariableReferenceFinder implements ReferenceFinder
             }
         }
 
-        if (
-            $node instanceof Variable && $node->parent instanceof ScopedPropertyAccessExpression
-            && $node->parent->scopeResolutionQualifier !== $node
-        ) {
+        if ($node instanceof Variable && $this->isStaticPropertyName($node)) {
             return null;
         }
 
@@ -104,15 +101,8 @@ class TolerantVariableReferenceFinder implements ReferenceFinder
             return $variable;
         }
 
-        if ($variable instanceof UseVariableName) {
-            $variable = $variable->getFirstAncestor(MethodDeclaration::class) ?: $variable;
-        }
-
         $scopeNode = $variable->getFirstAncestor(FunctionLike::class, ClassLike::class, SourceFileNode::class, CatchClause::class);
-        while (
-            $scopeNode instanceof AnonymousFunctionCreationExpression &&
-            $this->nameExistsInUseClause($name, $scopeNode)
-        ) {
+        while ($scopeNode && !$this->hasOwnVariable($name, $scopeNode)) {
             $scopeNode = $scopeNode->getFirstAncestor(FunctionLike::class, ClassLike::class, SourceFileNode::class, CatchClause::class);
         }
 
@@ -124,6 +114,39 @@ class TolerantVariableReferenceFinder implements ReferenceFinder
         }
 
         return $scopeNode;
+    }
+
+    private function isStaticPropertyName(Variable $variable): bool
+    {
+        return $variable->parent instanceof ScopedPropertyAccessExpression
+            && $variable->parent->scopeResolutionQualifier !== $variable;
+    }
+
+    /**
+     * Return false if the variable with the given name belongs to the parent
+     * scope of the node.
+     */
+    private function hasOwnVariable(string $name, Node $node): bool
+    {
+        if ($node instanceof AnonymousFunctionCreationExpression) {
+            return !$this->nameExistsInUseClause($name, $node);
+        }
+
+        if ($node instanceof ArrowFunctionCreationExpression) {
+            /** @phpstan-ignore-next-line [TR] No trust */
+            foreach ($node->parameters?->getElements() ?? [] as $parameter) {
+                if ($parameter instanceof Parameter && $parameter->getName() === $name) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if ($node instanceof CatchClause) {
+            return $this->variableName($node) === $name;
+        }
+
+        return true;
     }
 
     private function nameExistsInUseClause(string $variableName, AnonymousFunctionCreationExpression $function): bool
@@ -161,7 +184,11 @@ class TolerantVariableReferenceFinder implements ReferenceFinder
 
         /** @var Node $node */
         foreach ($scopeNode->getChildNodes() as $node) {
-            if ($node instanceof AnonymousFunctionCreationExpression && !$this->nameExistsInUseClause($name, $node)) {
+            if ($node instanceof FunctionLike && $this->hasOwnVariable($name, $node)) {
+                continue;
+            }
+
+            if ($node instanceof Variable && $this->isStaticPropertyName($node)) {
                 continue;
             }
 
