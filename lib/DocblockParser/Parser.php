@@ -102,7 +102,7 @@ final class Parser
             '@method' => $this->parseMethod(),
             '@assert' => $this->parseAssert(),
             '@type' => $this->parseTypeAlias(),
-            '@property', '@property-read' => $this->parseProperty(),
+            '@property', '@property-read', '@property-write' => $this->parseProperty(),
             '@mixin' => $this->parseMixin(),
             '@return' => $this->parseReturn(),
             '@template' => $this->parseTemplate(),
