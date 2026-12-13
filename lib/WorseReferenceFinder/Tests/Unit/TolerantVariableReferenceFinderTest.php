@@ -170,6 +170,36 @@ class TolerantVariableReferenceFinderTest extends TestCase
             '<?php class C1 { function M1() { $v<>ar1 = 10; $f = function($var1) { $var1 = 5; $var2 = $var1 + 10; } } }',
         ];
 
+        yield 'scope: anonymous function + use, click in use, other method' => [
+            '<?php class C1 { function M1(<sr>$var1) { function () use (<sr>$v<>ar1) { <sr>$var1; }; } function M2($var1) { } }',
+            true,
+        ];
+
+        yield 'scope: arrow function: click inside' => [
+            '<?php function f1(<sr>$var1) { fn ($a) => fn () => <sr>$v<>ar1; }',
+            true,
+        ];
+
+        yield 'scope: arrow function: click on argument' => [
+            '<?php function f1($var1) { $var1; fn (<sr>$v<>ar1) => <sr>$var1; }',
+            true,
+        ];
+
+        yield 'scope: arrow function with the same argument: click outside' => [
+            '<?php function f1(<sr>$v<>ar1) { <sr>$var1; fn ($var1) => $var1; }',
+            true,
+        ];
+
+        yield 'scope: catch clause with another variable: click inside' => [
+            '<?php function f1(<sr>$var1) { try { } catch (E $e) { <sr>$v<>ar1; } <sr>$var1; }',
+            true,
+        ];
+
+        yield 'scope: static property with the same name' => [
+            '<?php class C1 { static $var1; function M1(<sr>$v<>ar1) { self::$var1 = <sr>$var1; } }',
+            true,
+        ];
+
         yield 'scope: inside class method: inside anonumous class method' => [
             '<?php '.
                 'class C1 { function M1() { '.
