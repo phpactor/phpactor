@@ -1,0 +1,10 @@
+/**
+ * @property-write string $foo
+ */
+---
+Docblock: = 
+ ElementList: = /**
+ * 
+  PropertyTag: = @property-write
+   ScalarNode: = string$foo
+ */
