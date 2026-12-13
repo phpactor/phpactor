@@ -43,6 +43,7 @@ class WorseExtractMethodTest extends WorseTestCase
         yield 'namespaced' => ['extractMethod4.test'];
         yield 'duplicated vars' => ['extractMethod5.test'];
         yield 'return value and assignment' => ['extractMethod6.test'];
+        yield 'return value after multi-byte characters' => ['extractMethod35.test'];
         yield 'multiple return value and assignment' => ['extractMethod7.test'];
         yield 'multiple return value with incoming variables' => ['extractMethod8.test'];
         yield 'multiple return value boundaries' => ['extractMethod10.test'];

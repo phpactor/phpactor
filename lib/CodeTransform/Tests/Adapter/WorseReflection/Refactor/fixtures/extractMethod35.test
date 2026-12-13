@@ -1,0 +1,32 @@
+// File: source
+<?php
+
+// characters with several bytes: éééééééééééééééééé
+class Foobar
+{
+    public function hello()
+    {
+<>        $foo = 1;<>
+
+        return $foo;
+    }
+}
+// File: expected
+<?php
+
+// characters with several bytes: éééééééééééééééééé
+class Foobar
+{
+    public function hello()
+    {
+        $foo = $this->newMethod();
+
+        return $foo;
+    }
+
+    private function newMethod(): int
+    {
+        $foo = 1;
+        return $foo;
+    }
+}

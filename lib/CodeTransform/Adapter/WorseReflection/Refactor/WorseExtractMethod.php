@@ -193,7 +193,7 @@ class WorseExtractMethod implements ExtractMethod
         // - and used in the parent scope
         // - after the end offset
         $tailDependencies = $this->variableNames(
-            $tail = mb_substr(
+            $tail = substr(
                 $source,
                 $offsetEnd,
                 $reflectionMethod->position()->end()->toInt() - $offsetEnd
