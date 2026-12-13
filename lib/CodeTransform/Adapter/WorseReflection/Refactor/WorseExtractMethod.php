@@ -7,7 +7,10 @@ use Phpactor\WorseReflection\Bridge\TolerantParser\AstProvider\TolerantAstProvid
 use Microsoft\PhpParser\FunctionLike;
 use Microsoft\PhpParser\Node;
 use Microsoft\PhpParser\Node\CatchClause;
+use Microsoft\PhpParser\Node\Expression\AnonymousFunctionCreationExpression;
+use Microsoft\PhpParser\Node\Expression\ArrowFunctionCreationExpression;
 use Microsoft\PhpParser\Node\MethodDeclaration;
+use Microsoft\PhpParser\Node\Parameter;
 use Microsoft\PhpParser\Node\SourceFileNode;
 use Microsoft\PhpParser\Node\Statement\CompoundStatementNode;
 use Microsoft\PhpParser\Node\Statement\ReturnStatement;
@@ -315,15 +318,33 @@ class WorseExtractMethod implements ExtractMethod
     private function extractVariableNamesFromNode(Node $node, array $ignoreNames): array
     {
         $fileContents = $node->getFileContents();
+
+        if ($node instanceof AnonymousFunctionCreationExpression) {
+            $useClause = $node->anonymousFunctionUseClause;
+            return $useClause ? $this->extractVariableNamesFromNode($useClause, $ignoreNames) : [];
+        }
+
+        if ($node instanceof ArrowFunctionCreationExpression) {
+            /** @phpstan-ignore-next-line [TR] No trust */
+            foreach ($node->parameters?->getChildNodes() ?? [] as $parameter) {
+                if ($parameter instanceof Parameter) {
+                    $ignoreNames[] = (string) $parameter->variableName->getText($fileContents);
+                }
+            }
+
+            $expression = $node->resultExpression;
+            return $expression instanceof Node ? $this->extractVariableNamesFromNode($expression, $ignoreNames) : [];
+        }
+
+        if ($node instanceof FunctionLike) {
+            return [];
+        }
+
         if ($node instanceof CatchClause && $node->variableName !== null) {
             $ignoreNames[] = (string) $node->variableName->getText($fileContents);
         }
         $variables = [];
         foreach ($node->getChildNodesAndTokens() as $nodeOrToken) {
-            if ($nodeOrToken instanceof FunctionLike) {
-                continue;
-            }
-
             if ($nodeOrToken instanceof Node) {
                 $variables = array_merge($variables, $this->extractVariableNamesFromNode($nodeOrToken, $ignoreNames));
                 continue;
