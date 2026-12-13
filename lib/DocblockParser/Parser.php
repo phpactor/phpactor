@@ -292,18 +292,16 @@ final class Parser
         if ($this->tokens->current->type === Token::T_PAREN_OPEN) {
             $open = $this->tokens->chomp();
 
-            $typeList = null;
-            if ($this->tokens->if(Token::T_LABEL)) {
-                $typeList = $this->parseTypeList();
-            }
+            $typeList = $this->parseCallableParameters();
 
-            $close = $this->tokens->chomp();
+            $close = $this->tokens->chompIf(Token::T_PAREN_CLOSE);
             $returnType = null;
             $colon = null;
 
             if ($this->tokens->if(Token::T_COLON)) {
                 $colon = $this->tokens->chomp();
-                if ($this->tokens->if(Token::T_LABEL)) {
+                $this->tokens->chompWhitespace();
+                if ($this->ifType() || $this->tokens->current?->value === '$this') {
                     $returnType = $this->parseTypes();
                 }
             }
@@ -475,6 +473,33 @@ final class Parser
         }
 
         return new TypeList($types);
+    }
+
+    private function parseCallableParameters(): ?TypeList
+    {
+        $types = [];
+        $this->tokens->chompWhitespace();
+        if ($this->ifType()) {
+            $types[] = $this->parseTypes();
+        }
+
+        while ($this->tokens->current && !in_array($this->tokens->current->type, [Token::T_PAREN_CLOSE, Token::T_TAG, Token::T_PHPDOC_CLOSE], true)) {
+            // skip the name of the parameter, or that it is variadic or optional
+            $token = $this->tokens->mustChomp();
+            if ($token->type !== Token::T_COMMA) {
+                continue;
+            }
+
+            $types[] = $token;
+            $this->tokens->chompWhitespace();
+            if ($this->ifType()) {
+                $types[] = $this->parseTypes();
+            }
+        }
+
+        $types = array_filter($types);
+
+        return $types ? new TypeList($types) : null;
     }
 
     private function parseParameterList(): ?ParameterList

@@ -1,0 +1,17 @@
+/**
+ * @param callable(Foo $foo, Bar ...$bars): ?Baz $callback
+ */
+---
+Docblock: = 
+ ElementList: = /**
+ * 
+  ParamTag: = @param
+   CallableNode: = callable(
+    TypeList: = 
+     ClassNode: = Foo,
+     ClassNode: = Bar):
+    NullableNode: = ?
+     ClassNode: = Baz
+   VariableNode: = $callback
+   TextNode: = 
+ */
