@@ -25,6 +25,11 @@ final class InMemoryDocumentLocator implements TextDocumentLocator
         throw TextDocumentNotFound::fromUri($uri);
     }
 
+    public function has(TextDocumentUri $uri): bool
+    {
+        return isset($this->documents[$uri->__toString()]);
+    }
+
     /**
      * @param TextDocument[] $textDocuments
      */

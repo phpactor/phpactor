@@ -6,7 +6,6 @@ use Phpactor\Indexer\Model\Index;
 use Phpactor\Indexer\Model\Record;
 use Phpactor\Indexer\Model\Record\HasFileReferences;
 use Phpactor\Indexer\Model\Record\HasPath;
-use Phpactor\TextDocument\Exception\TextDocumentNotFound;
 use Phpactor\TextDocument\TextDocumentLocator;
 use Phpactor\TextDocument\TextDocumentUri;
 use RuntimeException;
@@ -28,6 +27,7 @@ class SerializedIndex implements Index
     public function optimise(bool $dryRun): iterable
     {
         $count = 0;
+        $existsCache = [];
         clearstatcache(true);
         foreach ($this->repository->iterator() as $cachePath => $record) {
             if ($record instanceof HasPath) {
@@ -44,9 +44,7 @@ class SerializedIndex implements Index
                     continue;
                 }
 
-                try {
-                    $doc = $this->locator->get(TextDocumentUri::fromString($record->filePath()));
-                } catch (TextDocumentNotFound) {
+                if (!$this->documentExists($record->filePath(), $existsCache)) {
                     if ($dryRun === false) {
                         $this->repository->remove($record);
                     }
@@ -61,9 +59,7 @@ class SerializedIndex implements Index
             if ($record instanceof HasFileReferences) {
                 $removed = 0;
                 foreach ($record->references() as $reference) {
-                    try {
-                        $doc = $this->locator->get(TextDocumentUri::fromString($reference));
-                    } catch (TextDocumentNotFound) {
+                    if (!$this->documentExists($reference, $existsCache)) {
                         $removed++;
                         $record->removeReference($reference);
                     }
@@ -133,5 +129,16 @@ class SerializedIndex implements Index
     public function has(Record $record): bool
     {
         return $this->repository->get($record) ? true : false;
+    }
+
+    /**
+     * @param array<string,bool> $existsCache results of this optimise run, by URI
+     */
+    private function documentExists(string $path, array &$existsCache): bool
+    {
+        $uri = TextDocumentUri::fromString($path);
+        $key = $uri->__toString();
+
+        return $existsCache[$key] ??= $this->locator->has($uri);
     }
 }

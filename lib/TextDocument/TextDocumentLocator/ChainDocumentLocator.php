@@ -28,4 +28,15 @@ class ChainDocumentLocator implements TextDocumentLocator
 
         throw TextDocumentNotFound::fromUri($uri);
     }
+
+    public function has(TextDocumentUri $uri): bool
+    {
+        foreach ($this->locators as $locator) {
+            if ($locator->has($uri)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

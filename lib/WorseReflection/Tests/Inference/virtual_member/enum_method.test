@@ -1,0 +1,14 @@
+<?php
+
+/**
+ * @method string foo()
+ * @method static string bar()
+ */
+enum Foobar: int
+{
+    case Bar = 1;
+}
+
+$enum = Foobar::Bar;
+wrAssertType('string', $enum->foo());
+wrAssertType('string', Foobar::bar());

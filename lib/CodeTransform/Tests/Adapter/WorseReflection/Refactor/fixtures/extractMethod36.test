@@ -1,0 +1,37 @@
+// File: source
+<?php
+
+class Foobar
+{
+    public function hello(int $foo, int $bar, int $baz)
+    {
+<>        $items = [
+            function (int $one) use ($foo) {
+                $two = 2;
+                return $foo + $one + $two;
+            },
+            fn (int $baz) => fn () => $bar + $baz,
+        ];<>
+    }
+}
+// File: expected
+<?php
+
+class Foobar
+{
+    public function hello(int $foo, int $bar, int $baz)
+    {
+        $this->newMethod($foo, $bar);
+    }
+
+    private function newMethod(int $foo, int $bar)
+    {
+        $items = [
+            function (int $one) use ($foo) {
+                $two = 2;
+                return $foo + $one + $two;
+            },
+            fn (int $baz) => fn () => $bar + $baz,
+        ];
+    }
+}

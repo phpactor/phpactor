@@ -14,7 +14,7 @@ trait One {
 trait One {
     public static function hello(?string $foobar) {
         $union = $foobar;
-        $car = $this->newMethod($union);
+        $car = self::newMethod($union);
         return $car;
     }
 

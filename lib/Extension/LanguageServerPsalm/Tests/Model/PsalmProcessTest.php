@@ -21,9 +21,27 @@ use function Amp\Promise\wait;
 #[Group('slow')]
 class PsalmProcessTest extends IntegrationTestCase
 {
+    private string|false $allowXdebug;
+
     protected function setUp(): void
     {
         $this->workspace()->reset();
+
+        // Psalm restarts itself with the tracing JIT enabled, which takes
+        // ~3 seconds to warm up and makes each test 10 times slower.
+        // The restart is skipped with this composer/xdebug-handler variable.
+        $this->allowXdebug = getenv('PSALM_ALLOW_XDEBUG');
+        putenv('PSALM_ALLOW_XDEBUG=1');
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        putenv(
+            $this->allowXdebug === false
+            ? 'PSALM_ALLOW_XDEBUG'
+            : 'PSALM_ALLOW_XDEBUG=' . $this->allowXdebug
+        );
     }
 
     /**

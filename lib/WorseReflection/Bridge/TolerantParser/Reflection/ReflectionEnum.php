@@ -71,11 +71,16 @@ class ReflectionEnum extends AbstractReflectionClass implements CoreReflectionEn
 
     public function ownMembers(): ReflectionMemberCollection
     {
-        return ClassLikeReflectionMemberCollection::fromEnumMemberDeclarations(
+        $members = ClassLikeReflectionMemberCollection::fromEnumMemberDeclarations(
             $this->serviceLocator,
             $this->node,
             $this
         );
+        /** @phpstan-ignore-next-line collection IS compatible */
+        return $members->merge($this->serviceLocator->methodProviders()->provideMembers(
+            $this->serviceLocator,
+            $this
+        ));
     }
 
     public function properties(): CoreReflectionPropertyCollection

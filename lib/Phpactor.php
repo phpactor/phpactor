@@ -177,6 +177,7 @@ class Phpactor
 
         if (!isset($config[CoreExtension::PARAM_XDEBUG_DISABLE]) || $config[CoreExtension::PARAM_XDEBUG_DISABLE]) {
             $xdebug = new XdebugHandler('PHPACTOR');
+            $xdebug->setPersistent();
             $xdebug->check();
             unset($xdebug);
         }

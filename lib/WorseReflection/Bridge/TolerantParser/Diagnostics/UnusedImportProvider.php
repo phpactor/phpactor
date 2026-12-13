@@ -455,6 +455,27 @@ class UnusedImportProvider implements DiagnosticProvider
                 Assert::assertCount(0, $diagnostics);
             }
         );
+        yield new DiagnosticExample(
+            title: 'used by generic use annotation on trait use',
+            source: <<<'PHP'
+                <?php
+
+                namespace App\Models;
+
+                use Database\Factories\TreeFactory;
+                use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+                class Tree
+                {
+                    /** @use HasFactory<TreeFactory> */
+                    use HasFactory;
+                }
+                PHP,
+            valid: true,
+            assertion: function (Diagnostics $diagnostics): void {
+                Assert::assertCount(0, $diagnostics);
+            }
+        );
     }
 
     private function extractDocblockNames(Docblock $docblock, NodeContextResolver $resolver, Node $node): void

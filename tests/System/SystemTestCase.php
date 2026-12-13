@@ -18,7 +18,7 @@ abstract class SystemTestCase extends IntegrationTestCase
             $bin,
             $args
         ), null, [
-            'XDG_CACHE_HOME' => __DIR__ . '/../Assets/Cache',
+            'XDG_CACHE_HOME' => $this->cacheHome(),
             'XDG_DATA_HOME' => $this->workspace()->path(),
             'PHPACTOR_UNCONDITIONAL_TRUST' => true,
         ]);
@@ -30,5 +30,14 @@ abstract class SystemTestCase extends IntegrationTestCase
         $process->run();
 
         return $process;
+    }
+
+    /**
+     * The cache is shared between tests by default to avoid expensive
+     * rebuilds, e.g. of the PHP stub map.
+     */
+    protected function cacheHome(): string
+    {
+        return __DIR__ . '/../Assets/Cache';
     }
 }

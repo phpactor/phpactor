@@ -18,6 +18,7 @@ use Phpactor\DocblockParser\Ast\Tag\PropertyTag;
 use Phpactor\DocblockParser\Ast\Tag\ReturnTag;
 use Phpactor\DocblockParser\Ast\Tag\TemplateTag;
 use Phpactor\DocblockParser\Ast\Tag\TypeAliasTag;
+use Phpactor\DocblockParser\Ast\Tag\UseTag;
 use Phpactor\DocblockParser\Ast\TextNode;
 use Phpactor\DocblockParser\Ast\TypeList;
 use Phpactor\DocblockParser\Ast\Type\ArrayNode;
@@ -101,13 +102,14 @@ final class Parser
             '@method' => $this->parseMethod(),
             '@assert' => $this->parseAssert(),
             '@type' => $this->parseTypeAlias(),
-            '@property', '@property-read' => $this->parseProperty(),
+            '@property', '@property-read', '@property-write' => $this->parseProperty(),
             '@mixin' => $this->parseMixin(),
             '@return' => $this->parseReturn(),
             '@template' => $this->parseTemplate(),
             '@template-covariant' => $this->parseTemplate(),
             '@extends', '@template-extends' => $this->parseExtends(),
             '@implements', '@template-implements' => $this->parseImplements(),
+            '@use', '@template-use' => $this->parseUse(),
             default => new UnknownTag($this->tokens->mustChomp()),
         };
     }
@@ -224,6 +226,7 @@ final class Parser
                 }
 
                 $elements[] = $delimiter;
+                $this->tokens->chompWhitespace();
                 $type = $this->parseType();
                 if (null !== $type) {
                     $elements[] = $type;
@@ -290,18 +293,16 @@ final class Parser
         if ($this->tokens->current->type === Token::T_PAREN_OPEN) {
             $open = $this->tokens->chomp();
 
-            $typeList = null;
-            if ($this->tokens->if(Token::T_LABEL)) {
-                $typeList = $this->parseTypeList();
-            }
+            $typeList = $this->parseCallableParameters();
 
-            $close = $this->tokens->chomp();
+            $close = $this->tokens->chompIf(Token::T_PAREN_CLOSE);
             $returnType = null;
             $colon = null;
 
             if ($this->tokens->if(Token::T_COLON)) {
                 $colon = $this->tokens->chomp();
-                if ($this->tokens->if(Token::T_LABEL)) {
+                $this->tokens->chompWhitespace();
+                if ($this->ifType() || $this->tokens->current?->value === '$this') {
                     $returnType = $this->parseTypes();
                 }
             }
@@ -475,6 +476,33 @@ final class Parser
         return new TypeList($types);
     }
 
+    private function parseCallableParameters(): ?TypeList
+    {
+        $types = [];
+        $this->tokens->chompWhitespace();
+        if ($this->ifType()) {
+            $types[] = $this->parseTypes();
+        }
+
+        while ($this->tokens->current && !in_array($this->tokens->current->type, [Token::T_PAREN_CLOSE, Token::T_TAG, Token::T_PHPDOC_CLOSE], true)) {
+            // skip the name of the parameter, or that it is variadic or optional
+            $token = $this->tokens->mustChomp();
+            if ($token->type !== Token::T_COMMA) {
+                continue;
+            }
+
+            $types[] = $token;
+            $this->tokens->chompWhitespace();
+            if ($this->ifType()) {
+                $types[] = $this->parseTypes();
+            }
+        }
+
+        $types = array_filter($types);
+
+        return $types ? new TypeList($types) : null;
+    }
+
     private function parseParameterList(): ?ParameterList
     {
         if ($this->tokens->if(Token::T_PAREN_CLOSE)) {
@@ -639,6 +667,18 @@ final class Parser
         }
 
         return new ExtendsTag($tag, $type);
+    }
+
+    private function parseUse(): UseTag
+    {
+        $tag = $this->tokens->mustChomp(Token::T_TAG);
+        $type = null;
+
+        if ($this->tokens->if(Token::T_LABEL)) {
+            $type = $this->parseTypes();
+        }
+
+        return new UseTag($tag, $type);
     }
 
     private function parseImplements(): ImplementsTag

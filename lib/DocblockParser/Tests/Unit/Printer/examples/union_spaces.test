@@ -1,0 +1,20 @@
+/**
+ * @var array<Foo | Bar> | Baz | null
+ */
+---
+Docblock: = 
+ ElementList: = /**
+ * 
+  VarTag: = @var
+   UnionNode: = 
+    TypeList: = 
+     GenericNode: = 
+      ArrayNode: = array<
+      TypeList: = 
+       UnionNode: = 
+        TypeList: = 
+         ClassNode: = Foo|
+         ClassNode: = Bar>|
+     ClassNode: = Baz|
+     NullNode: = null
+ */

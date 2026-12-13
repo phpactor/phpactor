@@ -179,9 +179,17 @@ class ServiceLocator
 
     public function stubReflector(): Reflector
     {
-        return ReflectorBuilder::create()
+        $builder = ReflectorBuilder::create()
             ->addLocator($this->sourceLocator)
-            ->addMemberProvider(new DocblockMemberProvider())
-            ->build();
+            ->addMemberProvider(new DocblockMemberProvider());
+
+        if (!$this->cache instanceof NullCache) {
+            // Use a separate cache instance because the stub reflector
+            // has different member providers than the main reflector,
+            // and their cache keys would collide.
+            $builder->enableCache();
+        }
+
+        return $builder->build();
     }
 }
