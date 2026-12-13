@@ -146,7 +146,7 @@ class WorseExtractMethod implements ExtractMethod
 
         $prototype = $builder->build();
 
-        $replacement = $this->replacement($name, $args, $selection, $returnAssignment);
+        $replacement = $this->replacement($name, $args, $selection, $returnAssignment, $reflectionMethod->isStatic());
 
         if ($isExpression) {
             $replacement = rtrim($replacement, ';');
@@ -389,10 +389,10 @@ class WorseExtractMethod implements ExtractMethod
     /**
      * @param list<string> $args
      */
-    private function replacement(string $name, array $args, string $selection, ?string $returnAssignment): string
+    private function replacement(string $name, array $args, string $selection, ?string $returnAssignment, bool $isStatic): string
     {
         $indentation = str_repeat(' ', TextUtils::stringIndentation($selection));
-        $callString = '$this->'  . $name . '(' . implode(', ', $args) . ');';
+        $callString = ($isStatic ? 'self::' : '$this->') . $name . '(' . implode(', ', $args) . ');';
 
         if (empty($returnAssignment)) {
             $replacement = $indentation . $callString;
