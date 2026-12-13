@@ -226,6 +226,7 @@ final class Parser
                 }
 
                 $elements[] = $delimiter;
+                $this->tokens->chompWhitespace();
                 $type = $this->parseType();
                 if (null !== $type) {
                     $elements[] = $type;
