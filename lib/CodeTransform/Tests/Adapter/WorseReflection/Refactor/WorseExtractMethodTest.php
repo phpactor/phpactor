@@ -68,6 +68,7 @@ class WorseExtractMethodTest extends WorseTestCase
         yield 'ignore scoped variables: anonymous function' => ['extractMethod31.test'];
         yield 'variables used in anonymous functions' => ['extractMethod36.test'];
         yield 'union argument' => ['extractMethod32.test'];
+        yield 'union arguments with the same or unknown types' => ['extractMethod40.test'];
         yield 'extract method from trait' => ['extractMethod33.test'];
         yield 'extract static method' => ['extractMethod34.test'];
     }

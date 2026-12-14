@@ -278,8 +278,8 @@ class WorseExtractMethod implements ExtractMethod
 
             $parameterBuilder = $methodBuilder->parameter($freeVariable->name());
             $variableType = $freeVariable->type();
-            if ($variableType->isDefined()) {
-                $parameterBuilder->type($variableType->short());
+            if ($declaration = $variableType->toDeclaration()) {
+                $parameterBuilder->type($declaration);
                 foreach ($variableType->expandTypes()->classLike() as $classType) {
                     $builder->use($classType->toPhpString());
                 }
@@ -387,8 +387,8 @@ class WorseExtractMethod implements ExtractMethod
             $variable = reset($returnVariables);
             $methodBuilder->body()->line('return $' . $variable->name() . ';');
             $type = $variable->type()->generalize()->reduce();
-            if ($type->isDefined()) {
-                $methodBuilder->returnType($type->short(), $type);
+            if ($declaration = $type->toDeclaration()) {
+                $methodBuilder->returnType($declaration, $type);
                 foreach ($type->expandTypes()->classLike() as $classType) {
                     $methodBuilder->end()->end()->use($classType->name()->full());
                 }
@@ -469,8 +469,8 @@ class WorseExtractMethod implements ExtractMethod
         $offset = $this->reflector->reflectOffset($source, $offsetEnd);
         $expressionType = $offset->nodeContext()->type();
 
-        if ($expressionType->isDefined()) {
-            $methodBuilder->returnType($expressionType->short(), $expressionType);
+        if ($declaration = $expressionType->toDeclaration()) {
+            $methodBuilder->returnType($declaration, $expressionType);
         }
 
         foreach ($expressionType->expandTypes()->classLike() as $classType) {

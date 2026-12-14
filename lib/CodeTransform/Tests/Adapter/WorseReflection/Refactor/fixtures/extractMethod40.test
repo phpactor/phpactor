@@ -1,0 +1,43 @@
+// File: source
+<?php
+
+class Foobar
+{
+    public function hello(bool $foo, iterable $bars)
+    {
+        $items = [];
+        if ($foo) {
+            $items[] = 1;
+        }
+        $last = 'none';
+        foreach ($bars as $bar) {
+            $last = $bar;
+        }
+
+        <>return [$items, $last];<>
+    }
+}
+// File: expected
+<?php
+
+class Foobar
+{
+    public function hello(bool $foo, iterable $bars)
+    {
+        $items = [];
+        if ($foo) {
+            $items[] = 1;
+        }
+        $last = 'none';
+        foreach ($bars as $bar) {
+            $last = $bar;
+        }
+
+        return $this->newMethod($items, $last);
+    }
+
+    private function newMethod(array $items, $last)
+    {
+        return [$items, $last];
+    }
+}
