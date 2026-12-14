@@ -1,0 +1,18 @@
+// File: PathTo/FileOne.php
+<?php
+
+declare(strict_types=1);
+
+class FileOne
+{
+}
+// File: expected
+<?php
+
+declare(strict_types=1);
+
+namespace PathTo;
+
+class FileOne
+{
+}

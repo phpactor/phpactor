@@ -1,0 +1,26 @@
+// File: PathTo/FileOne.php
+<?php
+
+declare(strict_types=1);
+declare(ticks=1);
+
+/**
+ * Docblock
+ */
+class FileOne
+{
+}
+// File: expected
+<?php
+
+declare(strict_types=1);
+declare(ticks=1);
+
+namespace PathTo;
+
+/**
+ * Docblock
+ */
+class FileOne
+{
+}

@@ -73,6 +73,21 @@ class ClassNameFixerTransformerTest extends AdapterTestCase
             'fixNamespace5.test',
             2
         ];
+        yield 'add namespace after declare statement' => [
+            'PathTo/FileOne.php',
+            'fixNamespace7.test',
+            1
+        ];
+        yield 'add namespace after declare statement in file without class' => [
+            'PathTo/FileOne.php',
+            'fixNamespace8.test',
+            1
+        ];
+        yield 'add namespace after multiple declare statements' => [
+            'PathTo/FileOne.php',
+            'fixNamespace9.test',
+            1
+        ];
     }
 
     public function testThrowsExceptionIfSourceCodeHasNoPath(): void
