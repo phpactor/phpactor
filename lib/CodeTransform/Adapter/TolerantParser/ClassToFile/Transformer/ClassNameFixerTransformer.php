@@ -10,6 +10,7 @@ use Microsoft\PhpParser\Node;
 use Microsoft\PhpParser\Node\QualifiedName;
 use Microsoft\PhpParser\Node\SourceFileNode;
 use Microsoft\PhpParser\Node\Statement\ClassDeclaration;
+use Microsoft\PhpParser\Node\Statement\DeclareStatement;
 use Microsoft\PhpParser\Node\Statement\EnumDeclaration;
 use Microsoft\PhpParser\Node\Statement\InlineHtml;
 use Microsoft\PhpParser\Node\Statement\InterfaceDeclaration;
@@ -150,6 +151,15 @@ class ClassNameFixerTransformer implements Transformer
                 $statement = '<?php' . "\n" . $statement;
             }
 
+            // declare(strict_types=1) must be the first statement
+            $lastDeclare = $this->lastLeadingDeclareStatement($rootNode);
+            if (null !== $lastDeclare) {
+                return TextEdit::create(
+                    $lastDeclare->getEndPosition(),
+                    0,
+                    "\n\n" . sprintf('namespace %s;', $correctNamespace)
+                );
+            }
 
             return TextEdit::create($scriptStart, 0, $statement);
         }
@@ -169,6 +179,22 @@ class ClassNameFixerTransformer implements Transformer
             $namespaceDefinition->getEndPosition() - $namespaceDefinition->getStartPosition(),
             $statement
         );
+    }
+
+    private function lastLeadingDeclareStatement(SourceFileNode $rootNode): ?DeclareStatement
+    {
+        $lastDeclare = null;
+        foreach ($rootNode->statementList as $statement) {
+            if ($statement instanceof InlineHtml) {
+                continue;
+            }
+            if (!$statement instanceof DeclareStatement) {
+                break;
+            }
+            $lastDeclare = $statement;
+        }
+
+        return $lastDeclare;
     }
 
     private function determineClassFqn(SourceCode $code): ClassName
