@@ -5,10 +5,12 @@ namespace Phpactor\Extension\LanguageServerCodeTransform\CodeAction;
 use Amp\CancellationToken;
 use Amp\Promise;
 use Phpactor\CodeTransform\Domain\NameWithByteOffset;
+use Phpactor\Extension\LanguageServer\Cache\DocumentResultCache;
 use Phpactor\Extension\LanguageServerBridge\Converter\PositionConverter;
 use Phpactor\Extension\LanguageServerCodeTransform\LspCommand\ImportAllUnresolvedNamesCommand;
 use Phpactor\Extension\LanguageServerCodeTransform\LspCommand\ImportNameCommand;
 use Phpactor\Extension\LanguageServerCodeTransform\Model\NameImport\CandidateFinder;
+use Phpactor\Extension\LanguageServerCodeTransform\Model\NameImport\NameCandidate;
 use Phpactor\LanguageServerProtocol\CodeAction;
 use Phpactor\LanguageServerProtocol\Command;
 use Phpactor\LanguageServerProtocol\Diagnostic;
@@ -22,19 +24,32 @@ use function Amp\delay;
 
 class ImportNameProvider implements CodeActionProvider, DiagnosticsProvider
 {
+    /**
+     * Import candidates only depend on the document text, not on the
+     * requested range, so they are cached until the document changes.
+     *
+     * @var DocumentResultCache<list<NameCandidate>>
+     */
+    private DocumentResultCache $candidatesCache;
+
     public function __construct(
         private CandidateFinder $finder,
         private bool $reportNonExistingClasses = true
     ) {
+        $this->candidatesCache = new DocumentResultCache();
     }
 
     public function provideActionsFor(TextDocumentItem $item, Range $range, CancellationToken $cancel): Promise
     {
         return call(function () use ($item) {
             $actions = [];
-            foreach (yield $this->finder->importCandidates($item) as $candidate) {
+            $candidates = yield $this->candidatesCache->get(
+                $item,
+                fn () => $this->finder->importCandidates($item),
+            );
+            foreach ($candidates as $candidate) {
                 $actions[] = $this->codeActionForFqn($candidate->unresolvedName(), $candidate->candidateFqn(), $item);
-                yield delay(1);
+                yield delay(0);
             }
 
             if (count($actions) > 1) {
