@@ -221,6 +221,60 @@ abstract class UpdaterTestCase extends TestCase
                     EOT
             ];
 
+        yield 'class import: It terminates an import previously ended by the closing PHP tag' => [
+                <<<'EOT'
+                    use Common\Dates
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->use('Helpers\View')->build(),
+                <<<'EOT'
+                    use Common\Dates;
+                    use Helpers\Url;
+                    use Helpers\View;
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
+        yield 'class import: It terminates a namespace before a closing tag' => [
+                <<<'EOT'
+                    namespace View
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+                    namespace View;
+
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
+        yield 'class import: It ignores a name in the same namespace before a closing tag' => [
+                "namespace View\n?>",
+                SourceCodeBuilder::create()->use('View\Url')->build(),
+                "namespace View\n?>",
+            ];
+
+        yield 'class import: It terminates a declare before a closing tag' => [
+                <<<'EOT'
+                    declare(strict_types=1)
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+                    declare(strict_types=1);
+                    use Helpers\Url;
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
         yield 'class import: It appends to existing imports before inline HTML' => [
                 <<<'EOT'
 
