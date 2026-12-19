@@ -25,18 +25,23 @@ class UseStatementUpdater
         }
 
         $startNode = $node;
+        $headerEnd = null;
         foreach ($node->getChildNodes() as $childNode) {
             if ($childNode instanceof InlineHtml) {
-                $startNode = $node->getFirstChildNode(InlineHtml::class);
-            }
-            if ($childNode instanceof DeclareStatement) {
+                if ($startNode !== $node) {
+                    // In a template, keep imports in the header of the first PHP block.
+                    $startNode = $headerEnd ?? $startNode;
+                    break;
+                }
                 $startNode = $childNode;
-            }
-            if ($childNode instanceof NamespaceDefinition) {
+            } elseif (
+                $childNode instanceof DeclareStatement ||
+                $childNode instanceof NamespaceDefinition ||
+                $childNode instanceof NamespaceUseDeclaration
+            ) {
                 $startNode = $childNode;
-            }
-            if ($childNode instanceof NamespaceUseDeclaration) {
-                $startNode = $childNode;
+            } else {
+                $headerEnd ??= $startNode;
             }
         }
 
