@@ -221,6 +221,65 @@ abstract class UpdaterTestCase extends TestCase
                     EOT
             ];
 
+        yield 'class import: It appends to existing imports before inline HTML' => [
+                <<<'EOT'
+
+                    use Common\Dates;
+
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+
+                    use Common\Dates;
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
+        yield 'class import: It inserts before a greater import in a PHP template' => [
+                <<<'EOT'
+                    namespace App;
+
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Dates::now() ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Common\Dates')->build(),
+                <<<'EOT'
+                    namespace App;
+
+                    use Common\Dates;
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Dates::now() ?>
+                    EOT
+            ];
+
+        yield 'class import: It does not insert after the reference in a later PHP block' => [
+                <<<'EOT'
+                    use Common\Dates;
+
+                    Url::to('/');
+                    ?>
+                    <?php use Acme\Widget; ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+                    use Common\Dates;
+                    use Helpers\Url;
+
+                    Url::to('/');
+                    ?>
+                    <?php use Acme\Widget; ?>
+                    EOT
+            ];
+
         yield 'class import: It ignores existing use statements' => [
 
                 <<<'EOT'
