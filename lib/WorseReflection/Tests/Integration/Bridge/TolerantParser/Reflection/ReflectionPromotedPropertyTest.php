@@ -3,6 +3,7 @@
 namespace Phpactor\WorseReflection\Tests\Integration\Bridge\TolerantParser\Reflection;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use Phpactor\WorseReflection\Core\Reflection\Collection\ReflectionPropertyCollection;
 use Phpactor\WorseReflection\Core\ClassName;
 use Phpactor\WorseReflection\Core\TypeFactory;
@@ -20,6 +21,7 @@ class ReflectionPromotedPropertyTest extends IntegrationTestCase
         $assertion->bindTo($this)->__invoke($class->properties());
     }
 
+    #[RequiresPhp('>= 8.4')]
     public function testPromotesParametersWithOnlySetVisibility(): void
     {
         $class = $this->createReflector(<<<'PHP'
