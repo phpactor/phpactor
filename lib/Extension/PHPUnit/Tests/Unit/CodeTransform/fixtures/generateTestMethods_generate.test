@@ -1,16 +1,25 @@
 // File: source
 <?php
 
-class SomeClass {
+class SomeClass extends \PHPUnit\Framework\TestCase {
     <>
 }
 
 // File: expected
 <?php
 
-class SomeClass {
+class SomeClass extends \PHPUnit\Framework\TestCase {
     public function setUp(): void
     {
     }
     
+}
+
+// File: TestCase.php
+<?php
+
+namespace PHPUnit\Framework;
+
+class TestCase {
+    protected function setUp(): void {}
 }
