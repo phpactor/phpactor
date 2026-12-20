@@ -3,6 +3,7 @@
 namespace Phpactor\WorseReflection\Tests\Integration\Bridge\TolerantParser\Reflection;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use Phpactor\WorseReflection\Core\Reflection\Collection\ReflectionPropertyCollection;
 use Phpactor\WorseReflection\Core\ClassName;
 use Phpactor\WorseReflection\Core\TypeFactory;
@@ -18,6 +19,31 @@ class ReflectionPromotedPropertyTest extends IntegrationTestCase
     {
         $class = $this->createReflector($source)->reflectClassLike(ClassName::fromString($class));
         $assertion->bindTo($this)->__invoke($class->properties());
+    }
+
+    #[RequiresPhp('>= 8.4')]
+    public function testPromotesParametersWithOnlySetVisibility(): void
+    {
+        $class = $this->createReflector(<<<'PHP'
+            <?php
+
+            class Book
+            {
+                public function __construct(
+                    private(set) string $title,
+                    protected(set) string $author,
+                    string $unpromoted,
+                ) {}
+            }
+            PHP)->reflectClassLike('Book');
+
+        $properties = $class->properties();
+        $parameters = $class->methods()->get('__construct')->parameters();
+
+        self::assertSame(['title', 'author'], $properties->keys());
+        self::assertSame(['title', 'author'], $parameters->promoted()->keys());
+        self::assertTrue($properties->get('title')->visibility()->isPublic());
+        self::assertTrue($properties->get('author')->visibility()->isPublic());
     }
 
     public function provideConsturctorPropertyPromotion(): Generator
