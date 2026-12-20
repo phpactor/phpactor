@@ -1,0 +1,21 @@
+<?php
+
+/**
+ * @template TClass
+ * @param string|class-string<TClass>|null $abstract
+ * @param array $parameters
+ * @return ($abstract is class-string<TClass> ? TClass : ($abstract is null ? \Illuminate\Foundation\Application : mixed))
+ */
+function app($abstract = null, array $parameters = [])
+{
+    return null;
+}
+
+$app = app();
+wrAssertType('Illuminate\Foundation\Application', $app);
+
+$containerBinding = app('binding');
+wrAssertType('mixed', $containerBinding);
+
+$throwable = app(Throwable::class);
+wrAssertType('Throwable', $throwable);

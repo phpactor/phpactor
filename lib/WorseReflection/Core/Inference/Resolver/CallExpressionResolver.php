@@ -114,6 +114,12 @@ class CallExpressionResolver implements Resolver
         if ($context->symbol()->symbolType() === Symbol::FUNCTION) {
             $function = $resolver->reflector()->reflectFunction($context->symbol()->name());
             $arguments = FunctionArguments::fromList($resolver, $frame, $node->argumentExpressionList);
+            $templateMap = $function->docblock()->templateMap();
+            if (count($templateMap)) {
+                $templateMap = $this->resolver->mergeParameters($templateMap, $function->parameters(), $arguments);
+                $type = $type->map(fn (Type $type): Type => $templateMap->getOrGiven($type));
+            }
+
             return (new FunctionCallContext(
                 $context->symbol(),
                 ByteOffsetRange::fromInts(
