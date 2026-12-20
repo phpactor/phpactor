@@ -70,11 +70,12 @@ class JsonSchemaBuilder
      */
     private function mapTypes(array $types): array
     {
-        return array_map(function (string $type) {
-            if ($type === 'array') {
-                return 'object';
-            }
+        // The configuration loader decodes both JSON arrays and objects as PHP arrays.
+        if (in_array('array', $types, true)) {
+            $types[] = 'object';
+        }
 
+        return array_map(function (string $type) {
             if ($type === 'bool') {
                 return 'boolean';
             }

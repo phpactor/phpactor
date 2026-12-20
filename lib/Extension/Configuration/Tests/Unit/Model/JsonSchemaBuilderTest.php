@@ -53,6 +53,16 @@ class JsonSchemaBuilderTest extends TestCase
                             "boolean"
                         ],
                         "default": false
+                    },
+                    "patterns": {
+                        "description": "Patterns to exclude",
+                        "type": [
+                            "array",
+                            "object"
+                        ],
+                        "default": [
+                            "tests"
+                        ]
                     }
                 }
             }
@@ -68,7 +78,8 @@ class JsonSchemaBuilderTest extends TestCase
                 $resolver->setDefaults([
                     'bar.foo' => 1234,
                     'foo.bar' => 'bar',
-                    'bloob' => false
+                    'bloob' => false,
+                    'patterns' => ['tests']
                 ]);
                 $resolver->setRequired([
                     'bar.foo',
@@ -76,11 +87,13 @@ class JsonSchemaBuilderTest extends TestCase
                 $resolver->setTypes([
                     'bar.foo' => 'string',
                     'foo.bar' => 'string',
-                    'bloob' => 'bool'
+                    'bloob' => 'bool',
+                    'patterns' => 'array'
                 ]);
                 $resolver->setDescriptions([
                     'bar.foo' => 'This does something',
-                    'bloob' => 'Testing boolean defaults'
+                    'bloob' => 'Testing boolean defaults',
+                    'patterns' => 'Patterns to exclude'
                 ]);
                 $resolver->setEnums([
                     'bar.foo' => ['one', 'two'],
