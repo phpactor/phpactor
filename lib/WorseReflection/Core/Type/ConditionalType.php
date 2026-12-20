@@ -70,7 +70,7 @@ class ConditionalType extends Type
         return $evaluator($this->right);
     }
 
-    public function map(Closure $mapper): Type
+    public function map(Closure $mapper): self
     {
         return new ConditionalType(
             $this->variable,
