@@ -16,6 +16,7 @@ use Phpactor\WorseReflection\Core\Inference\Resolver;
 use Phpactor\WorseReflection\Core\Inference\NodeContextResolver;
 use Phpactor\WorseReflection\Core\Inference\Symbol;
 use Phpactor\WorseReflection\Core\Inference\TypeAssertion;
+use Phpactor\WorseReflection\Core\Inference\TypeAssertions;
 use Phpactor\WorseReflection\Core\Inference\TypeCombinator;
 use Phpactor\WorseReflection\Core\Inference\Variable as PhpactorVariable;
 use Phpactor\WorseReflection\Core\Type;
@@ -26,7 +27,11 @@ use Phpactor\WorseReflection\Core\Type\ClassType;
 use Phpactor\WorseReflection\Core\Type\ClosureType;
 use Phpactor\WorseReflection\Core\Type\Comparable;
 use Phpactor\WorseReflection\Core\Type\Concatable;
+use Phpactor\WorseReflection\Core\Type\EnumCaseType;
+use Phpactor\WorseReflection\Core\Type\Literal;
 use Phpactor\WorseReflection\Core\Type\MissingType;
+use Phpactor\WorseReflection\Core\Type\NullType;
+use Phpactor\WorseReflection\Core\Type\ScalarType;
 use Phpactor\WorseReflection\Core\Util\NodeUtil;
 use Phpactor\WorseReflection\TypeUtil;
 
@@ -221,26 +226,38 @@ class BinaryExpressionResolver implements Resolver
             return $context;
         }
 
-        [$reciever, $recieverContext ] = NodeUtil::canAcceptTypeAssertion(
-            $leftOperand
-        ) ? [$leftOperand, $leftContext] : [$rightOperand, $rightContext];
-        [$transmitter, $transmittingContext ]  = NodeUtil::canAcceptTypeAssertion(
-            $rightOperand
-        ) ? [$leftOperand, $leftContext] : [$rightOperand, $rightContext];
+        $leftAcceptsAssertion = NodeUtil::canAcceptTypeAssertion($leftOperand);
+        $rightAcceptsAssertion = NodeUtil::canAcceptTypeAssertion($rightOperand);
+        $receiverContext = $leftAcceptsAssertion ? $leftContext : $rightContext;
+        $transmittingContext = $rightAcceptsAssertion ? $leftContext : $rightContext;
 
-        if (!NodeUtil::canAcceptTypeAssertion($reciever)) {
-            return $context;
+        if ($operator === TokenKind::EqualsEqualsEqualsToken) {
+            if ($leftAcceptsAssertion && $rightAcceptsAssertion) {
+                // Comparing operands does not test their truthiness.
+                $context = $context->withTypeAssertions(new TypeAssertions([]));
+                if ($this->isSingleValue($rightContext->type())) {
+                    $transmittingContext = $rightContext;
+                } elseif ($this->isSingleValue($leftContext->type())) {
+                    $receiverContext = $rightContext;
+                } else {
+                    return $context;
+                }
+            }
+
+            $comparedType = $transmittingContext->type();
+            return $context->withTypeAssertion(TypeAssertion::forContext(
+                $receiverContext,
+                fn (Type $type) => $comparedType,
+                // Different values can still have the same type.
+                fn (Type $type) => $this->isSingleValue($comparedType)
+                    ? TypeCombinator::subtract($comparedType, $type)
+                    : $type,
+            ));
         }
-        return match ($operator) {
-            TokenKind::EqualsEqualsEqualsToken => $context->withTypeAssertion(TypeAssertion::forContext(
-                $recieverContext,
-                fn (Type $type) => $transmittingContext->type(),
 
-                // ???
-                fn (Type $type) => TypeCombinator::subtract($transmittingContext->type(), $type),
-            )),
+        return match ($operator) {
             TokenKind::InstanceOfKeyword => $context->withTypeAssertion(TypeAssertion::forContext(
-                $recieverContext,
+                $receiverContext,
                 function (Type $type) use ($transmittingContext) {
                     $type = TypeCombinator::acceptedByType($type, TypeFactory::object());
                     $type = TypeCombinator::narrowTo($type, $transmittingContext->type());
@@ -253,6 +270,13 @@ class BinaryExpressionResolver implements Resolver
             )),
             default => $context,
         };
+    }
+
+    private function isSingleValue(Type $type): bool
+    {
+        return ($type instanceof ScalarType && $type instanceof Literal)
+            || $type instanceof NullType
+            || $type instanceof EnumCaseType;
     }
 
     private function negate(
