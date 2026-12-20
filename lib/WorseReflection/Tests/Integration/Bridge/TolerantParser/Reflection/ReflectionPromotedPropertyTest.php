@@ -20,6 +20,30 @@ class ReflectionPromotedPropertyTest extends IntegrationTestCase
         $assertion->bindTo($this)->__invoke($class->properties());
     }
 
+    public function testPromotesParametersWithOnlySetVisibility(): void
+    {
+        $class = $this->createReflector(<<<'PHP'
+            <?php
+
+            class Book
+            {
+                public function __construct(
+                    private(set) string $title,
+                    protected(set) string $author,
+                    string $unpromoted,
+                ) {}
+            }
+            PHP)->reflectClassLike('Book');
+
+        $properties = $class->properties();
+        $parameters = $class->methods()->get('__construct')->parameters();
+
+        self::assertSame(['title', 'author'], $properties->keys());
+        self::assertSame(['title', 'author'], $parameters->promoted()->keys());
+        self::assertTrue($properties->get('title')->visibility()->isPublic());
+        self::assertTrue($properties->get('author')->visibility()->isPublic());
+    }
+
     public function provideConsturctorPropertyPromotion(): Generator
     {
         yield 'Typed properties' => [
