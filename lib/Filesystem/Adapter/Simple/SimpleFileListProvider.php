@@ -44,7 +44,8 @@ final class SimpleFileListProvider implements FileListProvider
         }
 
         $files = new RecursiveDirectoryIterator($path, $flags);
-        if ($patterns = $this->patterns) {
+        $patterns = $this->patterns;
+        if (null !== $patterns) {
             $files = new RecursiveCallbackFilterIterator(
                 $files,
                 fn (SplFileInfo $file, string $path, RecursiveDirectoryIterator $directory): bool =>
