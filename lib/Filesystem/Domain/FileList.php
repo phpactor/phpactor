@@ -7,9 +7,7 @@ use Iterator;
 use RegexIterator;
 use ReturnTypeWillChange;
 use SplFileInfo;
-use Symfony\Component\Filesystem\Path;
 use Traversable;
-use Webmozart\Glob\Glob;
 use ArrayIterator;
 use Closure;
 
@@ -91,64 +89,9 @@ class FileList implements Iterator
      */
     public function includeAndExclude(array $includePatterns = [], array $excludePatterns = []): self
     {
-        $inclusionMap = [];
-        if ($includePatterns === []) {
-            $inclusionMap['/**/*'] = true;
-        }
+        $patterns = new PathPatterns($includePatterns, $excludePatterns);
 
-        foreach ($includePatterns as $includePattern) {
-            $inclusionMap[$includePattern] = true;
-        }
-        foreach ($excludePatterns as $excludePattern) {
-            $inclusionMap[$excludePattern] = false;
-        }
-
-        // Sort map by keys so that more specific paths are getting matched first
-        uksort($inclusionMap, function (string $a, string $b) {
-            $aIsDynamic = Glob::isDynamic($a);
-            $bIsDynamic = Glob::isDynamic($b);
-            if ($aIsDynamic !== $bIsDynamic) {
-                return $aIsDynamic ? 1 : -1;
-            }
-
-            $partsA = explode(DIRECTORY_SEPARATOR, $a);
-            $partsB = explode(DIRECTORY_SEPARATOR, $b);
-            $countDiff = count($partsA) <=> count($partsB);
-            if ($countDiff !== 0) {
-                // Longer paths should come first
-                return -$countDiff;
-            }
-
-            foreach ($partsA as $i => $pathPartA) {
-                if ($pathPartA === '**' || $pathPartA === '*') {
-                    return 1;
-                }
-
-                $compare = strcmp($pathPartA, $partsB[$i]);
-                if ($compare !== 0) {
-                    return $compare;
-                }
-            }
-            // If none of the path segments were different, then they must be equal
-            return 0;
-        });
-
-        return $this->filter(function (SplFileInfo $info) use ($inclusionMap): bool {
-            foreach ($inclusionMap as $glob => $isIncluded) {
-                $path = $info->getPathname();
-
-                // do not include the scheme in comparisons
-                if ($schemePos = strpos($path, '://')) {
-                    $path = substr($path, $schemePos + 3);
-                }
-
-                if (Glob::match($path, $glob)) {
-                    return $isIncluded;
-                }
-            }
-
-            return false;
-        });
+        return $this->filter(fn (SplFileInfo $info): bool => $patterns->includesFile($info->getPathname()));
     }
 
     public function within(FilePath $path): self
