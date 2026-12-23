@@ -430,6 +430,50 @@ class UndefinedVariableProvider implements DiagnosticProvider
             }
         );
         yield new DiagnosticExample(
+            title: 'closure imports variable by reference',
+            source: <<<'PHP'
+                <?php
+                $closure = function () use (&$foo): void {
+                    $foo = 'bar';
+                };
+                $closure();
+                echo $foo;
+                PHP,
+            valid: true,
+            assertion: function (Diagnostics $diagnostics): void {
+                Assert::assertCount(0, $diagnostics);
+            }
+        );
+        yield new DiagnosticExample(
+            title: 'variable imported by reference is used in closure',
+            source: <<<'PHP'
+                <?php
+                $closure = function () use (&$foo): void {
+                    echo $foo;
+                };
+                PHP,
+            valid: true,
+            assertion: function (Diagnostics $diagnostics): void {
+                Assert::assertCount(0, $diagnostics);
+            }
+        );
+        yield new DiagnosticExample(
+            title: 'closure imports undefined variable by value',
+            source: <<<'PHP'
+                <?php
+                $closure = function () use ($foo): void {
+                    echo $foo;
+                };
+                echo $foo;
+                PHP,
+            valid: false,
+            assertion: function (Diagnostics $diagnostics): void {
+                Assert::assertCount(2, $diagnostics);
+                Assert::assertEquals('Undefined variable "$foo"', $diagnostics->at(0)->message());
+                Assert::assertEquals('Undefined variable "$foo"', $diagnostics->at(1)->message());
+            }
+        );
+        yield new DiagnosticExample(
             title: 'multiple @var declarations followed by binary expression in statement',
             source: <<<'PHP'
                 <?php
