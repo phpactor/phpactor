@@ -226,6 +226,103 @@ class FunctionLikeWalkerTest extends FrameWalkerTestCase
             }
         ];
 
+        yield 'Incomplete use name by reference' => [
+            <<<'EOT'
+                <?php
+                function () use (&$<>
+                EOT
+        ,
+            function (Frame $frame): void {
+                $this->assertCount(0, $frame->root()->locals());
+            }
+        ];
+
+        yield 'Variable imported by reference is defined in the closure' => [
+            <<<'EOT'
+                <?php
+                $hello = function () use (&$zed) {
+                    <>
+                };
+                EOT
+        ,
+            function (Frame $frame): void {
+                $this->assertCount(1, $frame->locals()->byName('$zed')->definitionsOnly());
+            }
+        ];
+
+        yield 'Variable imported by reference is defined in the parent scope' => [
+            <<<'EOT'
+                <?php
+                $hello = function () use (&$zed) {
+                    $zed = 'zed';
+                };
+                <>
+                EOT
+        ,
+            function (Frame $frame): void {
+                $this->assertCount(1, $frame->locals()->byName('$zed')->definitionsOnly());
+            }
+        ];
+
+        yield 'Import by reference keeps variable from the parent scope' => [
+            <<<'EOT'
+                <?php
+                $zed = 'zed';
+                $hello = function () use (&$zed) {
+                };
+                <>
+                EOT
+        ,
+            function (Frame $frame): void {
+                $this->assertCount(1, $frame->locals()->byName('$zed'));
+                $this->assertEquals('"zed"', (string) $frame->locals()->byName('$zed')->last()->type());
+            }
+        ];
+
+        yield 'Import by reference defines variable which was only checked before' => [
+            <<<'EOT'
+                <?php
+                if ($zed instanceof Foobar) {
+                    $hello = function () use (&$zed) {
+                    };
+                    <>
+                }
+                EOT
+        ,
+            function (Frame $frame): void {
+                $this->assertCount(1, $frame->locals()->byName('$zed')->definitionsOnly());
+                $this->assertEquals('Foobar', (string) $frame->locals()->byName('$zed')->first()->type());
+            }
+        ];
+
+        yield 'Import by reference keeps type of recursive closure' => [
+            <<<'EOT'
+                <?php
+                $hello = function () use (&$hello): string {
+                    return $hello();
+                };
+                <>
+                EOT
+        ,
+            function (Frame $frame): void {
+                $this->assertCount(1, $frame->locals()->byName('$hello'));
+                $this->assertEquals('Closure(): string', (string) $frame->locals()->byName('$hello')->last()->type());
+            }
+        ];
+
+        yield 'Import of undefined variable by value does not define it' => [
+            <<<'EOT'
+                <?php
+                $hello = function () use ($zed) {
+                };
+                <>
+                EOT
+        ,
+            function (Frame $frame): void {
+                $this->assertCount(0, $frame->locals()->byName('$zed'));
+            }
+        ];
+
         yield 'Injects variables with @var (non-standard)' => [
             <<<'EOT'
                 <?php

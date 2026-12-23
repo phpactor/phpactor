@@ -7,6 +7,7 @@ use Microsoft\PhpParser\Node;
 use Microsoft\PhpParser\Node\Expression\ArrowFunctionCreationExpression;
 use Microsoft\PhpParser\Node\Expression\ObjectCreationExpression;
 use Microsoft\PhpParser\Node\Statement\EnumDeclaration;
+use Microsoft\PhpParser\Node\UseVariableName;
 use Microsoft\PhpParser\TokenKind;
 use Phpactor\WorseReflection\Core\Inference\FrameResolver;
 use Phpactor\WorseReflection\Core\Inference\Frame;
@@ -163,6 +164,22 @@ class FunctionLikeWalker implements Walker
                 ]
             );
             $varName = $variableContext->symbol()->name();
+
+            // PHP creates variables imported by reference in the parent scope if
+            // they are not defined there yet
+            if (
+                $element instanceof UseVariableName &&
+                $element->byRef &&
+                $varName &&
+                0 === $parentVars->byName($varName)->definitionsOnly()->count()
+            ) {
+                $parentVariable = $parentVars->byName($varName)->lastOrNull()
+                    ?? Variable::fromSymbolContext($variableContext)->withOffset($node->getEndPosition());
+
+                $parentFrame->locals()->set($parentVariable->asDefinition());
+                $frame->locals()->set($parentVariable->withOffset($element->getStartPosition())->asDefinition());
+                continue;
+            }
 
             // if not in parent scope, then we know nothing about it
             // add it with above context and continue
