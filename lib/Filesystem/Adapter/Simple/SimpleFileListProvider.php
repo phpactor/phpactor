@@ -7,14 +7,18 @@ use Phpactor\Filesystem\Domain\FileListProvider;
 use Phpactor\Filesystem\Domain\FileList;
 use Phpactor\Filesystem\Domain\FilePath;
 use Iterator;
+use Phpactor\Filesystem\Domain\PathPatterns;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SplFileInfo;
 
 final class SimpleFileListProvider implements FileListProvider
 {
     public function __construct(
         private FilePath $path,
-        private bool $followSymlinks = false
+        private bool $followSymlinks = false,
+        private ?PathPatterns $patterns = null,
     ) {
     }
 
@@ -40,6 +44,14 @@ final class SimpleFileListProvider implements FileListProvider
         }
 
         $files = new RecursiveDirectoryIterator($path, $flags);
+        $patterns = $this->patterns;
+        if (null !== $patterns) {
+            $files = new RecursiveCallbackFilterIterator(
+                $files,
+                fn (SplFileInfo $file, string $path, RecursiveDirectoryIterator $directory): bool =>
+                    !$directory->hasChildren() || !$patterns->excludesDirectory($path)
+            );
+        }
         $files = new RecursiveIteratorIterator(
             $files,
             RecursiveIteratorIterator::LEAVES_ONLY,

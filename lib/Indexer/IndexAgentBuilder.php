@@ -6,6 +6,7 @@ use Fidry\CpuCoreCounter\CpuCoreCounter;
 use Phpactor\Filesystem\Domain\FilePath;
 use Phpactor\Filesystem\Adapter\Simple\SimpleFileListProvider;
 use Phpactor\Filesystem\Adapter\Simple\SimpleFilesystem;
+use Phpactor\Filesystem\Domain\PathPatterns;
 use Phpactor\Indexer\Adapter\Filesystem\FilesystemFileListProvider;
 use Phpactor\Indexer\Adapter\Parallel\ParallelIndexJobFactory;
 use Phpactor\Indexer\Adapter\Php\FileSearchIndex;
@@ -368,13 +369,14 @@ final class IndexAgentBuilder
         return new ChainFileListProvider(...$this->buildFileListProviders());
     }
 
-    private function buildFilesystem(string $root): SimpleFilesystem
+    private function buildFilesystem(string $root, ?PathPatterns $patterns = null): SimpleFilesystem
     {
         return new SimpleFilesystem(
             FilePath::fromString($this->indexRoot),
             new SimpleFileListProvider(
                 FilePath::fromString($root),
-                $this->followSymlinks
+                $this->followSymlinks,
+                $patterns,
             )
         );
     }
@@ -391,7 +393,10 @@ final class IndexAgentBuilder
     {
         $providers = [
             new FilesystemFileListProvider(
-                $this->buildFilesystem($this->projectRoot),
+                $this->buildFilesystem(
+                    $this->projectRoot,
+                    new PathPatterns($this->includePatterns, $this->excludePatterns)
+                ),
                 $this->includePatterns,
                 $this->excludePatterns,
                 $this->supportedExtensions,
