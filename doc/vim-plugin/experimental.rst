@@ -18,7 +18,7 @@ FZF Choice Selection
 
 Some refactorings will allow you to select multiple entires (for example
 `override
-method <https://phpactor.github.io/phpactor/refactorings.html#override-method>`__.
+method <https://phpactor.readthedocs.io/en/master/reference/refactorings.html#override-method>`__.
 
 FZF provides a fuzzy search interface and the possiblity to select
 multiple entries at once.
