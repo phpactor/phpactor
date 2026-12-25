@@ -221,6 +221,119 @@ abstract class UpdaterTestCase extends TestCase
                     EOT
             ];
 
+        yield 'class import: It terminates an import previously ended by the closing PHP tag' => [
+                <<<'EOT'
+                    use Common\Dates
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->use('Helpers\View')->build(),
+                <<<'EOT'
+                    use Common\Dates;
+                    use Helpers\Url;
+                    use Helpers\View;
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
+        yield 'class import: It terminates a namespace before a closing tag' => [
+                <<<'EOT'
+                    namespace View
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+                    namespace View;
+
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
+        yield 'class import: It ignores a name in the same namespace before a closing tag' => [
+                "namespace View\n?>",
+                SourceCodeBuilder::create()->use('View\Url')->build(),
+                "namespace View\n?>",
+            ];
+
+        yield 'class import: It terminates a declare before a closing tag' => [
+                <<<'EOT'
+                    declare(strict_types=1)
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+                    declare(strict_types=1);
+                    use Helpers\Url;
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
+        yield 'class import: It appends to existing imports before inline HTML' => [
+                <<<'EOT'
+
+                    use Common\Dates;
+
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+
+                    use Common\Dates;
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Url::to('/') ?>
+                    EOT
+            ];
+
+        yield 'class import: It inserts before a greater import in a PHP template' => [
+                <<<'EOT'
+                    namespace App;
+
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Dates::now() ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Common\Dates')->build(),
+                <<<'EOT'
+                    namespace App;
+
+                    use Common\Dates;
+                    use Helpers\Url;
+
+                    ?>
+                    <?= Dates::now() ?>
+                    EOT
+            ];
+
+        yield 'class import: It does not insert after the reference in a later PHP block' => [
+                <<<'EOT'
+                    use Common\Dates;
+
+                    Url::to('/');
+                    ?>
+                    <?php use Acme\Widget; ?>
+                    EOT
+                , SourceCodeBuilder::create()->use('Helpers\Url')->build(),
+                <<<'EOT'
+                    use Common\Dates;
+                    use Helpers\Url;
+
+                    Url::to('/');
+                    ?>
+                    <?php use Acme\Widget; ?>
+                    EOT
+            ];
+
         yield 'class import: It ignores existing use statements' => [
 
                 <<<'EOT'

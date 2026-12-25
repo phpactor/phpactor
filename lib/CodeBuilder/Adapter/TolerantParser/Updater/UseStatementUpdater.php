@@ -25,18 +25,23 @@ class UseStatementUpdater
         }
 
         $startNode = $node;
+        $headerEnd = null;
         foreach ($node->getChildNodes() as $childNode) {
             if ($childNode instanceof InlineHtml) {
-                $startNode = $node->getFirstChildNode(InlineHtml::class);
-            }
-            if ($childNode instanceof DeclareStatement) {
+                if ($startNode !== $node) {
+                    // In a template, keep imports in the header of the first PHP block.
+                    $startNode = $headerEnd ?? $startNode;
+                    break;
+                }
                 $startNode = $childNode;
-            }
-            if ($childNode instanceof NamespaceDefinition) {
+            } elseif (
+                $childNode instanceof DeclareStatement ||
+                $childNode instanceof NamespaceDefinition ||
+                $childNode instanceof NamespaceUseDeclaration
+            ) {
                 $startNode = $childNode;
-            }
-            if ($childNode instanceof NamespaceUseDeclaration) {
-                $startNode = $childNode;
+            } else {
+                $headerEnd ??= $startNode;
             }
         }
 
@@ -48,7 +53,13 @@ class UseStatementUpdater
             }
         }
 
-        $usePrototypes = $this->resolveUseStatements($prototype, $startNode);
+        $implicitNamespace = $startNode instanceof NamespaceDefinition &&
+            $startNode->compoundStatementOrSemicolon === null && $bodyNode instanceof InlineHtml;
+
+        // There are no prior imports in this namespace. The parser has no statement list for it.
+        $usePrototypes = $implicitNamespace
+            ? $this->filterSameNamespace($startNode, iterator_to_array($prototype->useStatements()->sorted()))
+            : $this->resolveUseStatements($prototype, $startNode);
 
         if ($usePrototypes === []) {
             return;
@@ -65,7 +76,16 @@ class UseStatementUpdater
 
         if ($startNode instanceof NamespaceDefinition) {
             // Add a new line to be in the same case that if it was an InlineHtml node
-            $edits->after($startNode, "\n");
+            $edits->after($startNode, $implicitNamespace ? ";\n" : "\n");
+        }
+
+        // A closing PHP tag can terminate a declaration instead of a semicolon.
+        $anchor = $startNode;
+        $needsSemicolon = $startNode instanceof NamespaceUseDeclaration &&
+            $startNode->semicolon === null && $bodyNode instanceof InlineHtml;
+        if ($startNode instanceof DeclareStatement && $startNode->statements instanceof InlineHtml) {
+            $anchor = $startNode->closeParen;
+            $needsSemicolon = true;
         }
 
         foreach ($usePrototypes as $usePrototype) {
@@ -107,7 +127,11 @@ class UseStatementUpdater
             // preprend with another one so that the use statement is on its
             // own line
             $newUseStatement = "\n" . $editText;
-            $edits->after($startNode, $newUseStatement);
+            if ($needsSemicolon) {
+                $newUseStatement = ';' . $newUseStatement;
+                $needsSemicolon = false;
+            }
+            $edits->after($anchor, $newUseStatement);
         }
 
         if ($startNode instanceof InlineHtml) {
@@ -122,7 +146,7 @@ class UseStatementUpdater
             !$startNode instanceof NamespaceUseDeclaration &&
             $bodyNode && NodeHelper::emptyLinesPrecedingNode($bodyNode) === 0
         ) {
-            $edits->after($startNode, "\n");
+            $edits->after($anchor, "\n");
         }
     }
 
