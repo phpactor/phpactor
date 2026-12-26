@@ -63,8 +63,9 @@ abstract class AbstractReflectionClass extends AbstractReflectedNode implements 
 
             $traitMethods = [];
             foreach ($trait->methods($contextClass) as $method) {
+                $traitMethods[] = $method;
+
                 if (false === $traitImport->hasAliasFor($method->name())) {
-                    $traitMethods[] = $method;
                     continue;
                 }
 
