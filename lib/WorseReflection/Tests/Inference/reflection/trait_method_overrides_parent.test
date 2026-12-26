@@ -1,0 +1,66 @@
+<?php
+
+class Base
+{
+    public static function create(): Base|false
+    {
+    }
+
+    public function aliased(): string
+    {
+    }
+
+    public function implemented(): string
+    {
+    }
+
+    public function overridden(): string
+    {
+    }
+}
+
+trait Creator
+{
+    public static function create(): ?static
+    {
+    }
+
+    public function aliased(): int
+    {
+    }
+
+    abstract public function implemented();
+
+    public function overridden(): int
+    {
+    }
+}
+
+class Child extends Base
+{
+    use Creator {
+        aliased as renamed;
+    }
+
+    public function overridden(): float
+    {
+    }
+}
+
+class GrandChild extends Child
+{
+}
+
+wrAssertType('?Child', Child::create());
+wrAssertType('?GrandChild', GrandChild::create());
+
+function (Child $child, GrandChild $grandChild): void {
+    wrAssertType('int', $child->aliased());
+    wrAssertType('int', $child->renamed());
+    wrAssertType('string', $child->implemented());
+    wrAssertType('float', $child->overridden());
+    wrAssertType('int', $grandChild->aliased());
+    wrAssertType('int', $grandChild->renamed());
+    wrAssertType('string', $grandChild->implemented());
+    wrAssertType('float', $grandChild->overridden());
+};

@@ -86,6 +86,10 @@ class ReflectionClass extends AbstractReflectionClass implements CoreReflectionC
         $providedMembers = ClassLikeReflectionMemberCollection::empty();
         foreach ($this->hierarchy() as $reflectionClassLike) {
             $classLikeMembers = $reflectionClassLike->ownMembers();
+            if ($reflectionClassLike instanceof self) {
+                /** @phpstan-ignore-next-line collection IS compatible */
+                $classLikeMembers = $reflectionClassLike->importedTraitMethods($members)->merge($classLikeMembers);
+            }
             /** @phpstan-ignore-next-line collection IS compatible */
             $providedMembers = $providedMembers->merge($this->serviceLocator->methodProviders()->provideMembers(
                 $this->serviceLocator,
@@ -108,14 +112,6 @@ class ReflectionClass extends AbstractReflectionClass implements CoreReflectionC
 
             /** @phpstan-ignore-next-line Constants is compatible with this */
             $members = $members->merge($classLikeMembers);
-
-            // we need to account for traits renaming aliases
-            if ($reflectionClassLike instanceof ReflectionTrait) {
-                $traitImports = TraitImports::forClassDeclaration($this->node);
-                /** @phpstan-ignore-next-line collection IS compatible */
-                $members = $members->merge($this->resolveTraitMethods($traitImports, $this, $this->traits()));
-                continue;
-            }
         }
         $members = $members->merge($providedMembers);
         $this->members = $members->map(fn (ReflectionMember $member) => $member->withClass($this));
@@ -367,5 +363,32 @@ class ReflectionClass extends AbstractReflectionClass implements CoreReflectionC
     protected function node(): Node
     {
         return $this->node;
+    }
+
+    /**
+     * Methods from the traits used by this class (including aliases). These
+     * override inherited methods, unless the trait method is abstract.
+     *
+     * @param ReflectionMemberCollection<ReflectionMember> $inheritedMembers
+     */
+    private function importedTraitMethods(ReflectionMemberCollection $inheritedMembers): ClassLikeReflectionMemberCollection
+    {
+        $inheritedMethods = $inheritedMembers->methods();
+        $traitMethods = $this->resolveTraitMethods(
+            TraitImports::forClassDeclaration($this->node),
+            $this,
+            $this->traits()
+        );
+
+        $methods = [];
+        foreach ($traitMethods as $method) {
+            if ($method->isAbstract() && $inheritedMethods->has($method->name())) {
+                continue;
+            }
+            $methods[] = $method;
+        }
+
+        /** @phpstan-ignore-next-line collection IS compatible */
+        return ClassLikeReflectionMemberCollection::empty()->merge(ReflectionMethodCollection::fromReflectionMethods($methods));
     }
 }
