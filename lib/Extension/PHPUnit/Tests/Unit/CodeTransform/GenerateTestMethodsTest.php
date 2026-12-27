@@ -42,6 +42,25 @@ class GenerateTestMethodsTest extends WorseTestCase
         self::assertEquals($expected, iterator_to_array($methodNames));
     }
 
+    public function testDoesNotOfferAnOverrideForACustomBaseHook(): void
+    {
+        $this->workspace()->put(
+            'BaseTest.php',
+            <<<'PHP'
+                <?php
+
+                class BaseTest extends \PHPUnit\Framework\TestCase {
+                    final public function setUp(): void {}
+                }
+                PHP
+        );
+        $source = '<?php class SomeTest extends BaseTest {}';
+        $document = SourceCode::fromStringAndPath($source, 'file:///source');
+        $generator = $this->createTestMethodGenerator($source);
+
+        self::assertSame(['tearDown'], iterator_to_array($generator->getGeneratableTestMethods($document)));
+    }
+
     /**
      * @return Generator<string, array{string, array<string>}>
      */

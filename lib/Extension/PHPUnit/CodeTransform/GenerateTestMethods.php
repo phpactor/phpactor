@@ -9,12 +9,14 @@ use Phpactor\TextDocument\TextDocument;
 use Phpactor\TextDocument\TextEdits;
 use Phpactor\WorseReflection\Core\ClassName;
 use Phpactor\WorseReflection\Core\Reflection\ReflectionClass;
+use Phpactor\WorseReflection\Core\Reflection\ReflectionClassLike;
 use Phpactor\CodeTransform\Domain\SourceCode;
 use Phpactor\WorseReflection\Reflector;
 use Webmozart\Assert\Assert;
 
 class GenerateTestMethods
 {
+    private const TEST_CASE = 'PHPUnit\Framework\TestCase';
     private const METHODS_TO_GENERATE = [
         'setUp',
         'tearDown',
@@ -39,12 +41,12 @@ class GenerateTestMethods
             return;
         }
 
-        if (!$class->isInstanceOf(ClassName::fromString('\PHPUnit\Framework\TestCase'))) {
+        if (!$class->isInstanceOf(ClassName::fromString(self::TEST_CASE))) {
             return;
         }
 
         foreach (self::METHODS_TO_GENERATE as $methodName) {
-            if ($class->ownMembers()->methods()->byName($methodName)->count() === 0) {
+            if ($this->canGenerate($class, $methodName)) {
                 yield $methodName;
             }
         }
@@ -66,12 +68,24 @@ class GenerateTestMethods
         $builder->namespace($class->name()->namespace());
         $classBuilder = $builder->class($class->name()->short());
 
-        if ($class->methods()->has($methodName)) {
+        if (!$this->canGenerate($class, $methodName)) {
             return TextEdits::none();
         }
 
         $classBuilder ->method($methodName) ->visibility('public') ->returnType('void') ;
 
         return $this->updater->textEditsFor($builder->build(), $document);
+    }
+
+    private function canGenerate(ReflectionClassLike $class, string $methodName): bool
+    {
+        $methods = $class->methods();
+        if (!$methods->has($methodName)) {
+            return true;
+        }
+
+        // Only override PHPUnit's empty hooks, never a custom base class's implementation.
+        return (string) $class->name() !== self::TEST_CASE
+            && (string) $methods->get($methodName)->declaringClass()->name() === self::TEST_CASE;
     }
 }
