@@ -1,0 +1,21 @@
+<?php
+
+class Type
+{
+    /** @var Type[] */
+    private array $types;
+
+    public function reduce(): void
+    {
+        foreach ($this->types as $type1) {
+            foreach ($this->types as $type2) {
+                if ($type1 === $type2) {
+                    continue;
+                }
+
+                wrAssertType('Type', $type1);
+                wrAssertType('Type', $type2);
+            }
+        }
+    }
+}

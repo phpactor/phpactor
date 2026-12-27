@@ -8,3 +8,12 @@ function foo(?Foo $foo = null) {
     wrAssertType('Foo', $foo);
 }
 
+
+function fromVariable(?Foo $foo) {
+    $null = null;
+    if ($null === $foo) {
+        return;
+    }
+
+    wrAssertType('Foo', $foo);
+}
