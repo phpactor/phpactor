@@ -7,6 +7,7 @@ use Amp\CancellationToken;
 use Amp\Promise;
 use Amp\Success;
 use Phpactor\Diff\RangesForDiff;
+use Phpactor\Extension\LanguageServer\Cache\DocumentResultCache;
 use Phpactor\Extension\LanguageServerPhpCsFixer\Model\PhpCsFixerProcess;
 use Phpactor\LanguageServer\Core\CodeAction\CodeActionProvider;
 use Phpactor\LanguageServer\Core\Diagnostics\DiagnosticsProvider;
@@ -24,12 +25,16 @@ class PhpCsFixerDiagnosticsProvider implements DiagnosticsProvider, CodeActionPr
     /** @var array<string, string> */
     private array $ruleDescriptions = [];
 
+    /** @var DocumentResultCache<Diagnostic[]|false> */
+    private DocumentResultCache $diagnosticsCache;
+
     public function __construct(
         private PhpCsFixerProcess $phpCsFixer,
         private RangesForDiff $rangeForDiff,
         private bool $showDiagnostics,
         private LoggerInterface $logger,
     ) {
+        $this->diagnosticsCache = new DocumentResultCache();
     }
 
     /**
@@ -96,6 +101,17 @@ class PhpCsFixerDiagnosticsProvider implements DiagnosticsProvider, CodeActionPr
      *                                     Array containing diagnostics to show
      */
     private function findDiagnostics(TextDocumentItem $textDocument, CancellationToken $cancel): Promise
+    {
+        return $this->diagnosticsCache->get(
+            $textDocument,
+            fn () => $this->computeDiagnostics($textDocument),
+        );
+    }
+
+    /**
+     * @return Promise<Diagnostic[]|false>
+     */
+    private function computeDiagnostics(TextDocumentItem $textDocument): Promise
     {
         return call(function () use ($textDocument) {
             $outputJson = yield $this->phpCsFixer->fix($textDocument->text, [

@@ -8,6 +8,7 @@ use Amp\Promise;
 use Amp\Success;
 use JsonException;
 use Phpactor\Diff\RangesForDiff;
+use Phpactor\Extension\LanguageServer\Cache\DocumentResultCache;
 use Phpactor\Extension\PhpCodeSniffer\Model\PhpCodeSnifferProcess;
 use Phpactor\LanguageServerProtocol\CodeAction;
 use Phpactor\LanguageServerProtocol\Command;
@@ -50,6 +51,11 @@ use SebastianBergmann\Diff\Parser;
  */
 class PhpCodeSnifferDiagnosticsProvider implements DiagnosticsProvider, CodeActionProvider
 {
+    /** @var DocumentResultCache<bool> */
+    private DocumentResultCache $fixableCache;
+
+    /** @var DocumentResultCache<Diagnostic[]> */
+    private DocumentResultCache $diagnosticsCache;
 
     public function __construct(
         private PhpCodeSnifferProcess $phpCodeSniffer,
@@ -57,6 +63,8 @@ class PhpCodeSnifferDiagnosticsProvider implements DiagnosticsProvider, CodeActi
         private RangesForDiff $rangeForDiff,
         private LoggerInterface $logger,
     ) {
+        $this->fixableCache = new DocumentResultCache();
+        $this->diagnosticsCache = new DocumentResultCache();
     }
 
     /**
@@ -126,6 +134,17 @@ class PhpCodeSnifferDiagnosticsProvider implements DiagnosticsProvider, CodeActi
      */
     private function hasFixableDiagnostics(TextDocumentItem $textDocument): Promise
     {
+        return $this->fixableCache->get(
+            $textDocument,
+            fn () => $this->computeHasFixableDiagnostics($textDocument),
+        );
+    }
+
+    /**
+     * @return Promise<bool>
+     */
+    private function computeHasFixableDiagnostics(TextDocumentItem $textDocument): Promise
+    {
         return call(function () use ($textDocument) {
             /** @var string $outputJson */
             $outputJson = yield $this->phpCodeSniffer->diagnose($textDocument, [ '-m' ]);
@@ -138,6 +157,17 @@ class PhpCodeSnifferDiagnosticsProvider implements DiagnosticsProvider, CodeActi
      * @return Promise<Diagnostic[]>
      */
     private function findDiagnostics(TextDocumentItem $textDocument, CancellationToken $cancel): Promise
+    {
+        return $this->diagnosticsCache->get(
+            $textDocument,
+            fn () => $this->computeDiagnostics($textDocument),
+        );
+    }
+
+    /**
+     * @return Promise<Diagnostic[]>
+     */
+    private function computeDiagnostics(TextDocumentItem $textDocument): Promise
     {
         return call(function () use ($textDocument) {
             /** @var string $outputJson */

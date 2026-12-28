@@ -2,6 +2,7 @@
 
 namespace Phpactor\Extension\ClassToFile;
 
+use Phpactor\Extension\ClassToFile\Adapter\CachingFileToClass;
 use Phpactor\Container\Extension;
 use Phpactor\Container\ContainerBuilder;
 use Phpactor\Extension\ComposerAutoloader\ComposerAutoloaderExtension;
@@ -63,7 +64,7 @@ class ClassToFileExtension implements Extension
         $container->register('class_to_file.file_to_class', function (Container $container) {
             $fileToClasses = [];
             foreach ($container->get(ComposerAutoloaderExtension::SERVICE_AUTOLOADERS) as $classLoader) {
-                $fileToClasses[] = new ComposerFileToClass($classLoader);
+                $fileToClasses[] = new CachingFileToClass(new ComposerFileToClass($classLoader));
             }
 
             if ($fileToClasses === []) {
