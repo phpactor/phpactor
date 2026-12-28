@@ -93,7 +93,7 @@ class ReflectionParameter extends AbstractReflectedNode implements CoreReflectio
 
     public function isPromoted(): bool
     {
-        return $this->parameter->visibilityToken !== null;
+        return $this->parameter->visibilityToken !== null || $this->parameter->setVisibilityToken !== null;
     }
 
     public function isVariadic(): bool

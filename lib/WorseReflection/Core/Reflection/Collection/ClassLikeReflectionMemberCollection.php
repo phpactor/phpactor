@@ -291,7 +291,7 @@ final class ClassLikeReflectionMemberCollection extends AbstractReflectionCollec
                         if (!$member instanceof Parameter) {
                             return false;
                         }
-                        return $member->visibilityToken !== null;
+                        return $member->visibilityToken !== null || $member->setVisibilityToken !== null;
                     }) as $promotedParameter) {
                         if (!$promotedParameter instanceof Parameter) {
                             continue;
