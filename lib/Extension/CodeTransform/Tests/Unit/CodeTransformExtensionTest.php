@@ -5,6 +5,10 @@ namespace Phpactor\Extension\CodeTransform\Tests\Unit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Generator;
 use PHPUnit\Framework\TestCase;
+use Phpactor\CodeBuilder\Adapter\WorseReflection\TypeRenderer\WorseTypeRenderer;
+use Phpactor\CodeBuilder\Adapter\WorseReflection\TypeRenderer\WorseTypeRenderer80;
+use Phpactor\CodeBuilder\Adapter\WorseReflection\TypeRenderer\WorseTypeRenderer81;
+use Phpactor\CodeBuilder\Adapter\WorseReflection\TypeRenderer\WorseTypeRenderer82;
 use Phpactor\CodeTransform\Adapter\Native\GenerateNew\ClassGenerator;
 use Phpactor\CodeTransform\Domain\ClassName;
 use Phpactor\Container\Container;
@@ -49,7 +53,20 @@ class CodeTransformExtensionTest extends TestCase
         yield ['trait'];
     }
 
-    private function createContainer(): Container
+    public function testPhp8TypeRenderer(): void
+    {
+        foreach ([
+            '8.0' => WorseTypeRenderer80::class,
+            '8.1' => WorseTypeRenderer81::class,
+            '8.2' => WorseTypeRenderer82::class,
+            '8.4' => WorseTypeRenderer82::class,
+            '8.5.1' => WorseTypeRenderer82::class,
+        ] as $version => $renderer) {
+            self::assertSame($renderer, $this->createContainer($version)->get(WorseTypeRenderer::class)::class);
+        }
+    }
+
+    private function createContainer(?string $phpVersion = null): Container
     {
         $container = PhpactorContainer::fromExtensions([
             CodeTransformExtension::class,
@@ -64,6 +81,7 @@ class CodeTransformExtensionTest extends TestCase
                 __DIR__ . '/../../../../../templates/code',
             ],
             FilePathResolverExtension::PARAM_APPLICATION_ROOT => __DIR__,
+            PhpExtension::PARAM_VERSION => $phpVersion,
         ]);
 
         return $container;

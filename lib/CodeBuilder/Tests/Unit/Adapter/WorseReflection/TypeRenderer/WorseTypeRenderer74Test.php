@@ -11,8 +11,10 @@ use Phpactor\WorseReflection\Core\Type\FalseType;
 use Phpactor\WorseReflection\Core\Type\MixedType;
 use Phpactor\WorseReflection\Core\Type\ObjectType;
 use Phpactor\WorseReflection\Core\Type\PseudoIterableType;
+use Phpactor\WorseReflection\Core\Type\SelfType;
 use Phpactor\WorseReflection\Core\Type\StringType;
 use Phpactor\WorseReflection\Core\Type\UnionType;
+use Phpactor\WorseReflection\Core\TypeFactory;
 use Phpactor\WorseReflection\ReflectorBuilder;
 
 class WorseTypeRenderer74Test extends TypeRendererTestCase
@@ -50,6 +52,10 @@ class WorseTypeRenderer74Test extends TypeRendererTestCase
         yield [
             new ObjectType(),
             'object',
+        ];
+        yield [
+            new SelfType(TypeFactory::class('Foo')),
+            'self',
         ];
     }
 

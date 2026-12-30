@@ -53,7 +53,7 @@ class WorseTypeRenderer74 extends WorseTypeRenderer70 implements WorseTypeRender
         }
 
         if ($type instanceof SelfType) {
-            return $type->__toString();
+            return $type->toPhpString();
         }
 
         if ($type instanceof VoidType) {

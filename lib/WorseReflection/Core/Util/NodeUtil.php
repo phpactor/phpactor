@@ -230,9 +230,8 @@ class NodeUtil
         if ($nodeOrToken instanceof Token) {
             $text = (string)$nodeOrToken->getText($node->getFileContents());
 
-            if ($text === 'static' && $classContext) {
-                $class = self::nodeContainerClassLikeDeclaration($node);
-                return TypeFactory::reflectedClass($reflector, $classContext->__toString());
+            if ($nodeOrToken->kind === TokenKind::StaticKeyword) {
+                return self::staticType($reflector, $node, $classContext);
             }
 
             return TypeFactory::fromStringWithReflector(
@@ -252,8 +251,7 @@ class NodeUtil
             }
 
             if ($text === 'static') {
-                $class = self::nodeContainerClassLikeDeclaration($node);
-                return TypeFactory::reflectedClass($reflector, $classContext->__toString());
+                return self::staticType($reflector, $node, $classContext);
             }
 
             return TypeFactory::fromStringWithReflector($nodeOrToken->getResolvedName(), $reflector);
@@ -431,5 +429,22 @@ class NodeUtil
         }
 
         return false;
+    }
+
+    private static function staticType(Reflector $reflector, Node $node, ?ClassName $classContext): Type
+    {
+        if (null === $classContext) {
+            return TypeFactory::static();
+        }
+
+        $type = TypeFactory::reflectedClass($reflector, $classContext);
+
+        // Keep the keyword when copying a declaration. An inherited method
+        // still resolves to the class on which it is accessed.
+        if (self::nodeContainerClassLikeType($reflector, $node)->equals($type)) {
+            return TypeFactory::static($type);
+        }
+
+        return $type;
     }
 }

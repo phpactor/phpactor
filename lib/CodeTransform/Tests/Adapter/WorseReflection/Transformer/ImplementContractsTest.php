@@ -85,6 +85,84 @@ class ImplementContractsTest extends WorseTestCase
                 EOT
 
         ];
+        yield 'It preserves a static return type' => [
+            <<<'EOT'
+                <?php
+
+                interface Collection
+                {
+                    public function map(Closure $mapper): static;
+                }
+
+                class Items implements Collection
+                {
+                }
+                EOT
+            ,
+            <<<'EOT'
+                <?php
+
+                interface Collection
+                {
+                    public function map(Closure $mapper): static;
+                }
+
+                class Items implements Collection
+                {
+                    public function map(Closure $mapper): static
+                    {
+                    }
+                }
+                EOT
+        ];
+        yield 'It preserves static in nullable and union returns without rewriting named types' => [
+            <<<'EOT'
+                <?php
+
+                interface Result
+                {
+                    public function next(): ?static;
+                    public function orMessage(): static|string;
+                    public function current(): self|static;
+                    public function original(): Result;
+                }
+
+                class Success implements Result
+                {
+                }
+                EOT
+            ,
+            <<<'EOT'
+                <?php
+
+                interface Result
+                {
+                    public function next(): ?static;
+                    public function orMessage(): static|string;
+                    public function current(): self|static;
+                    public function original(): Result;
+                }
+
+                class Success implements Result
+                {
+                    public function next(): ?static
+                    {
+                    }
+
+                    public function orMessage(): static|string
+                    {
+                    }
+
+                    public function current(): self|static
+                    {
+                    }
+
+                    public function original(): Result
+                    {
+                    }
+                }
+                EOT
+        ];
         yield 'It implements a static methods' => [
             <<<'EOT'
                 <?php

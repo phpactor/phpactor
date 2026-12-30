@@ -429,7 +429,7 @@ class CodeTransformExtension implements Extension
                 '7.4' => new WorseTypeRenderer74(),
                 '8.0' => new WorseTypeRenderer80(),
                 '8.1' => new WorseTypeRenderer81(),
-                '8.2' => new WorseTypeRenderer82(),
+                '8.' => new WorseTypeRenderer82(),
             ]))->rendererFor($version);
         });
 
